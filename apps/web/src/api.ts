@@ -115,8 +115,9 @@ export const ideaApi = {
 };
 
 export const api = {
-  fetchGoals: async (): Promise<Goal[]> => {
-    const res = await authenticatedFetch(`${API_URL}/goals`);
+  fetchGoals: async (allDates = false): Promise<Goal[]> => {
+    const query = allDates ? '?allDates=true&status=all' : '';
+    const res = await authenticatedFetch(`${API_URL}/goals${query}`);
     const data = await handleResponse<Goal[]>(res);
     return Array.isArray(data) ? data : [];
   },

@@ -28,7 +28,7 @@ integration('Ideas with PostgreSQL', () => {
   const other = `ideas-test-${randomUUID()}`;
   const web = 'ideas-test-web';
   const previousWeb = process.env.AUTH0_WEB_CLIENT_ID;
-  const scopes = 'read:ideas write:ideas write:tasks read:tasks';
+  const scopes = 'read:ideas write:ideas write:tasks read:tasks read:goals';
   const authenticated = (req: request.Test, sub = owner, client = web, permissions = scopes) =>
     req.set('X-Test-Owner', sub).set('X-Test-Client', client).set('X-Test-Scopes', permissions);
   const capture = (originalText: string, requestId = randomUUID()) =>
@@ -167,11 +167,29 @@ integration('Ideas with PostgreSQL', () => {
     const user = await prisma.user.findUniqueOrThrow({ where: { sub: owner } });
     const otherUser = await prisma.user.findUniqueOrThrow({ where: { sub: other } });
     const goal = await prisma.goal.create({
-      data: { userId: user.id, title: 'Improve workflow', targetValue: 8 },
+      data: {
+        userId: user.id,
+        title: 'Improve workflow',
+        targetValue: 8,
+        createdAt: new Date('2000-01-01'),
+      },
     });
     const foreign = await prisma.goal.create({
       data: { userId: otherUser.id, title: 'Private goal' },
     });
+    const dated = await authenticated(request(app).get('/api/goals')).expect(200);
+    expect(dated.body).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: goal.id })])
+    );
+    const options = await authenticated(
+      request(app).get('/api/goals').query({ allDates: 'true', status: 'all' })
+    ).expect(200);
+    expect(options.body).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: goal.id })])
+    );
+    expect(options.body).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: foreign.id })])
+    );
     const patch = (id: string, input: object) =>
       authenticated(request(app).patch(`/api/ideas/${id}`)).send(input);
     await patch(one.id, { proposedGoalId: foreign.id, revision: 0 }).expect(404);

@@ -13,3 +13,7 @@
 The architect approved implementation after specifying replay without revision, timestamp or next-step mutation, generic 409 errors for conflicting replay keys, and a consistent View tasks action. The guide also identifies the existing MCP write opt-in by name.
 
 During PostgreSQL verification, the existing progress service's goal row lock was confirmed on the current base. The architect rechecked the use of this lock with Read Committed and an atomic idea claim. A simultaneous same-goal write test verifies the final progress total.
+
+## Implementation review
+
+Reviewers found that reloading a stale form could keep the old revision, that phone-width errors could appear above the viewport, and that the goal picker and search filters missed valid choices. The follow-up preserves intentional drafts through reload, moves focus to mutation feedback, includes past-year goals in the picker, and retains explicitly selected search statuses.

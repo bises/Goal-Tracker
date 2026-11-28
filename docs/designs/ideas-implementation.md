@@ -25,7 +25,7 @@
 ## App and client sequence
 
 1. Add protected Ideas list and detail routes. Place Ideas in TopNavBar and leave BottomNav's task action in place. Put the required input before filters. Use a stable request ID for an identical retry. Use the existing authenticated fetch wrapper. Inline status, error messages and focus make save, retry and commit discoverable at phone widths.
-2. Show a distinct review form and commitment form. Prefill the proposed goal and an actionable title. Show No goal and Unscheduled explicitly. Refresh the task and goal contexts on success. If exposing only the Tasks page, label the action View tasks. Show Task deleted when the committed pointer is null.
+2. Show a distinct review form and commitment form. Prefill the proposed goal and an actionable title. Show No goal and Unscheduled explicitly. Query goal choices with `allDates=true&status=all` so goals from past years are available. On stale revision, reload the current record while preserving deliberate form edits and ask the user to check their choices. Refresh the task and goal contexts on commitment. Label the action View tasks. Show Task deleted when the committed pointer is null.
 3. Register `capture_idea`, `search_ideas`, `get_idea`, and `add_idea_update` via the existing stdio server and API client. Return stable IDs and useful errors, enforce `GOAL_TRACKER_ALLOW_WRITES=true` through the existing write check, and make replay keys explicit. Serialize user text as structured data and give the skill instructions for handling it.
 4. Store the shareable `SKILL.md` alongside the code. Document explicit capture, ambiguous match handling, evidence links, replay IDs, and how to resume an idea from a fresh session.
 

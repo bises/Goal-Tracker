@@ -1,10 +1,11 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ideaApi } from '../api';
+import { api, ideaApi } from '../api';
 import { Button } from '../components/ui/button';
 import { useGoalContext } from '../contexts/GoalContext';
 import { useTaskContext } from '../contexts/TaskContext';
 import type { Idea, IdeaDetail, IdeaStatus, ReviewStatus } from '../ideaTypes';
+import type { Goal } from '../types';
 
 const statuses: Record<IdeaStatus, string> = {
   INBOX: 'Inbox',
@@ -20,6 +21,10 @@ const link = 'font-medium text-primary underline underline-offset-4';
 
 function message(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Try again.';
+}
+
+function defaultTaskTitle(idea: Idea) {
+  return (idea.nextStep || idea.title).slice(0, 160).replace(/[\uD800-\uDBFF]$/, '');
 }
 
 function useRequestId() {
@@ -50,6 +55,7 @@ export function IdeasPage() {
   const [result, setResult] = useState<{ ideas: Idea[]; hasMore: boolean }>();
   const [listError, setListError] = useState('');
   const request = useRequestId();
+  const choseStatus = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -133,7 +139,7 @@ export function IdeasPage() {
           onSubmit={(event) => {
             event.preventDefault();
             setQuery(search.trim());
-            if (search.trim()) setStatus('');
+            if (search.trim() && !choseStatus.current) setStatus('');
             setPage(1);
           }}
         >
@@ -155,6 +161,7 @@ export function IdeasPage() {
               className={field}
               value={status}
               onChange={(event) => {
+                choseStatus.current = true;
                 setStatus(event.target.value as IdeaStatus | '');
                 setPage(1);
               }}
@@ -258,11 +265,7 @@ export function IdeaDetailPage() {
           </Button>
         </div>
       ) : idea?.id === id && idea ? (
-        <IdeaWorkspace
-          key={`${idea.id}:${reload}`}
-          initialIdea={idea}
-          reload={() => setReload((value) => value + 1)}
-        />
+        <IdeaWorkspace key={idea.id} initialIdea={idea} />
       ) : (
         <p role="status">Loading idea…</p>
       )}
@@ -270,17 +273,15 @@ export function IdeaDetailPage() {
   );
 }
 
-function IdeaWorkspace({ initialIdea, reload }: { initialIdea: IdeaDetail; reload: () => void }) {
-  const {
-    goals,
-    fetchGoals,
-    refreshGoals,
-    error: goalsError,
-    loading: goalsLoading,
-  } = useGoalContext();
+function IdeaWorkspace({ initialIdea }: { initialIdea: IdeaDetail }) {
+  const { refreshGoals } = useGoalContext();
   const { refreshTasks } = useTaskContext();
   const [idea, setIdea] = useState(initialIdea);
-  const [reviewRevision, setReviewRevision] = useState(idea.revision);
+  const [reviewedIdea, setReviewedIdea] = useState<Idea>(initialIdea);
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [goalsError, setGoalsError] = useState('');
+  const [goalsLoading, setGoalsLoading] = useState(false);
+  const [goalsReload, setGoalsReload] = useState(0);
   const [title, setTitle] = useState(idea.title);
   const [project, setProject] = useState(idea.project ?? '');
   const [nextStep, setNextStep] = useState(idea.nextStep ?? '');
@@ -288,7 +289,7 @@ function IdeaWorkspace({ initialIdea, reload }: { initialIdea: IdeaDetail; reloa
   const [status, setStatus] = useState<ReviewStatus>(
     idea.status === 'COMMITTED' ? 'INBOX' : idea.status
   );
-  const [taskTitle, setTaskTitle] = useState((idea.nextStep || idea.title).slice(0, 160));
+  const [taskTitle, setTaskTitle] = useState(defaultTaskTitle(idea));
   const [taskGoal, setTaskGoal] = useState(idea.proposedGoalId ?? '');
   const [taskDate, setTaskDate] = useState('');
   const [update, setUpdate] = useState('');
@@ -297,12 +298,38 @@ function IdeaWorkspace({ initialIdea, reload }: { initialIdea: IdeaDetail; reloa
   const [busy, setBusy] = useState('');
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
   const request = useRequestId();
   const committed = idea.status === 'COMMITTED';
 
   useEffect(() => {
-    if (!committed) void fetchGoals();
-  }, [committed, fetchGoals]);
+    if (committed) return;
+    let active = true;
+    setGoalsLoading(true);
+    setGoalsError('');
+    api
+      .fetchGoals(true)
+      .then(
+        (items) => {
+          if (active) setGoals(items);
+        },
+        (error: unknown) => {
+          if (active) setGoalsError(message(error));
+        }
+      )
+      .finally(() => {
+        if (active) setGoalsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [committed, goalsReload]);
+
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+    else if (feedback) feedbackRef.current?.focus();
+  }, [error, feedback]);
 
   async function run(action: string, operation: () => Promise<void>) {
     if (busy) return;
@@ -329,6 +356,34 @@ function IdeaWorkspace({ initialIdea, reload }: { initialIdea: IdeaDetail; reloa
     }
   }
 
+  async function reloadIdea() {
+    const fresh = await ideaApi.get(idea.id).catch(() => {
+      throw new Error('Could not load the latest idea. Select Reload idea to try again.');
+    });
+    // Keep deliberate edits while showing new values in fields the user left untouched.
+    setTitle((value) => (value === reviewedIdea.title ? fresh.title : value));
+    setProject((value) => (value === (reviewedIdea.project ?? '') ? (fresh.project ?? '') : value));
+    setNextStep((value) =>
+      value === (reviewedIdea.nextStep ?? '') ? (fresh.nextStep ?? '') : value
+    );
+    setProposedGoal((value) =>
+      value === (reviewedIdea.proposedGoalId ?? '') ? (fresh.proposedGoalId ?? '') : value
+    );
+    setStatus((value) =>
+      value === reviewedIdea.status && fresh.status !== 'COMMITTED' ? fresh.status : value
+    );
+    setTaskTitle((value) =>
+      value === defaultTaskTitle(reviewedIdea) ? defaultTaskTitle(fresh) : value
+    );
+    setTaskGoal((value) =>
+      value === (reviewedIdea.proposedGoalId ?? '') ? (fresh.proposedGoalId ?? '') : value
+    );
+    setIdea(fresh);
+    setReviewedIdea(fresh);
+    setHistoryPage(1);
+    setFeedback('Idea reloaded. Check your choices before saving.');
+  }
+
   function goalOptions(selected: string) {
     return (
       <>
@@ -339,6 +394,7 @@ function IdeaWorkspace({ initialIdea, reload }: { initialIdea: IdeaDetail; reloa
         {goals.map((goal) => (
           <option key={goal.id} value={goal.id}>
             {goal.title}
+            {goal.isMarkedComplete ? ' (completed)' : ''}
           </option>
         ))}
       </>
@@ -361,12 +417,24 @@ function IdeaWorkspace({ initialIdea, reload }: { initialIdea: IdeaDetail; reloa
           <strong>Next step</strong> {idea.nextStep ?? 'None recorded'}
         </p>
       </section>
-      <div role="status">{feedback}</div>
+      <div ref={feedbackRef} role="status" tabIndex={-1} className="scroll-mt-24">
+        {feedback}
+      </div>
       {error && (
-        <div role="alert" className="rounded-md border border-destructive p-3">
+        <div
+          ref={errorRef}
+          role="alert"
+          tabIndex={-1}
+          className="scroll-mt-24 rounded-md border border-destructive p-3"
+        >
           <p>{error}</p>
           {error.includes('Reload') && (
-            <Button type="button" variant="outline" onClick={reload}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={Boolean(busy)}
+              onClick={() => void run('reload', reloadIdea)}
+            >
               Reload idea
             </Button>
           )}
@@ -377,7 +445,7 @@ function IdeaWorkspace({ initialIdea, reload }: { initialIdea: IdeaDetail; reloa
           {goalsError && (
             <p role="alert">
               {goalsError}{' '}
-              <Button variant="outline" onClick={() => void refreshGoals()}>
+              <Button variant="outline" onClick={() => setGoalsReload((value) => value + 1)}>
                 Retry goals
               </Button>
             </p>
@@ -393,11 +461,11 @@ function IdeaWorkspace({ initialIdea, reload }: { initialIdea: IdeaDetail; reloa
                   nextStep: nextStep.trim() || null,
                   proposedGoalId: proposedGoal || null,
                   status,
-                  revision: reviewRevision,
+                  revision: reviewedIdea.revision,
                 });
                 setIdea((current) => ({ ...current, ...result }));
-                setReviewRevision(result.revision);
-                setTaskTitle((result.nextStep || result.title).slice(0, 160));
+                setReviewedIdea(result);
+                setTaskTitle(defaultTaskTitle(result));
                 setTaskGoal(result.proposedGoalId ?? '');
                 setFeedback('Review saved.');
                 await refreshHistory();
@@ -470,7 +538,7 @@ function IdeaWorkspace({ initialIdea, reload }: { initialIdea: IdeaDetail; reloa
                 event.preventDefault();
                 void run('commit', async () => {
                   const result = await ideaApi.commit(idea.id, {
-                    revision: reviewRevision,
+                    revision: reviewedIdea.revision,
                     title: taskTitle,
                     goalId: taskGoal || null,
                     scheduledDate: taskDate || null,
@@ -568,8 +636,11 @@ function IdeaWorkspace({ initialIdea, reload }: { initialIdea: IdeaDetail; reloa
               request.clear();
               setFeedback('Update added.');
               const fresh = await refreshHistory();
-              if (fresh?.revision === reviewRevision + 1 && fresh.updates[0]?.id === item.id) {
-                setReviewRevision(fresh.revision);
+              if (
+                fresh?.revision === reviewedIdea.revision + 1 &&
+                fresh.updates[0]?.id === item.id
+              ) {
+                setReviewedIdea(fresh);
               }
             });
           }}

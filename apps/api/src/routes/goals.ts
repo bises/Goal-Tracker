@@ -170,6 +170,7 @@ router.get('/', requireScope(['read:goals']), async (req, res) => {
     const scopeQuery = req.query.scope as string | undefined;
     const completedQuery = req.query.completed;
     const includeCompletedQuery = req.query.includeCompleted === 'true';
+    const allDates = req.query.allDates === 'true';
 
     let isMarkedCompleteFilter: boolean | undefined = false; // default active only
 
@@ -207,10 +208,7 @@ router.get('/', requireScope(['read:goals']), async (req, res) => {
         userId: user.id,
         isMarkedComplete: isMarkedCompleteFilter,
         ...(scopeFilter ? { scope: scopeFilter } : {}),
-        createdAt: {
-          gte: startDate,
-          lte: endDate,
-        },
+        ...(allDates ? {} : { createdAt: { gte: startDate, lte: endDate } }),
       },
       select: {
         id: true,
