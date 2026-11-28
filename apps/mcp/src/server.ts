@@ -4,6 +4,7 @@ import { ProfileConfig } from './config';
 import { TokenManager } from './auth/tokenManager';
 import { GoalTrackerApiClient } from './client/apiClient';
 import { registerGoalTools } from './tools/goals';
+import { registerIdeaTools } from './tools/ideas';
 import { registerTaskTools } from './tools/tasks';
 import { registerCalendarTools } from './tools/calendar';
 import { registerSystemTools } from './tools/system';
@@ -33,8 +34,8 @@ export function createMcpServer(config: ProfileConfig): {
   const tokenManager = new TokenManager(config);
   const apiClient = new GoalTrackerApiClient(config, tokenManager);
 
-  // Register all v1 read-only tools
   registerGoalTools(server, apiClient);
+  registerIdeaTools(server, apiClient);
   registerTaskTools(server, apiClient);
   registerCalendarTools(server, apiClient);
   registerSystemTools(server, apiClient);

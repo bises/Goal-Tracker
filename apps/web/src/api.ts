@@ -1,4 +1,5 @@
 import { Goal, GoalTasksResponse, PaginatedTasksResponse, Progress, Task } from './types';
+import type { Idea, IdeaDetail, IdeaReview, IdeaStatus, IdeaUpdate } from './ideaTypes';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
@@ -77,6 +78,40 @@ const authenticatedFetch = async (url: string, options: RequestInit = {}): Promi
   });
 
   return response;
+};
+
+async function ideaRequest<T>(path: string, method = 'GET', body?: object): Promise<T> {
+  const response = await authenticatedFetch(`${API_URL}/ideas${path}`, {
+    method,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new Error(error?.message || error?.error || `Ideas request failed (${response.status})`);
+  }
+  return response.json();
+}
+
+export const ideaApi = {
+  capture: (originalText: string, requestId: string) =>
+    ideaRequest<Idea>('', 'POST', { originalText, requestId }),
+  list: (q: string, status: IdeaStatus | '', page: number) => {
+    const query = new URLSearchParams({ q, page: String(page) });
+    if (status) query.set('status', status);
+    return ideaRequest<{ ideas: Idea[]; hasMore: boolean }>(`?${query}`);
+  },
+  get: (id: string, historyPage = 1) =>
+    ideaRequest<IdeaDetail>(`/${encodeURIComponent(id)}?historyPage=${historyPage}`),
+  review: (id: string, review: IdeaReview) =>
+    ideaRequest<Idea>(`/${encodeURIComponent(id)}`, 'PATCH', review),
+  append: (id: string, body: string, sourceUrl: string, requestId: string) =>
+    ideaRequest<IdeaUpdate>(`/${encodeURIComponent(id)}/updates`, 'POST', {
+      body,
+      sourceUrl: sourceUrl.trim() || undefined,
+      requestId,
+    }),
+  commit: (id: string, input: { revision: number; title: string; goalId: string | null; scheduledDate: string | null }) =>
+    ideaRequest<Idea>(`/${encodeURIComponent(id)}/commit`, 'POST', input),
 };
 
 export const api = {
