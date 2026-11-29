@@ -3,6 +3,10 @@ name: Deploy All (Full)
 on:
   workflow_dispatch: # Manual trigger only — for full redeploys
 
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
 env:
   REGISTRY: ghcr.io
 
@@ -40,6 +44,8 @@ jobs:
 
   build-and-push:
     needs: test
+    outputs:
+      api-digest: ${{ steps.build-api.outputs.digest }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -60,6 +66,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push API image
+        id: build-api
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -94,6 +101,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - uses: actions/checkout@v4
+
       - name: Connect to Tailscale
         uses: tailscale/github-action@v4
         with:
@@ -101,7 +110,19 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
 
-      - name: Deploy to server
+      - name: Deploy API to server
+        uses: appleboy/ssh-action@2ead5e36573f08b82fbfce1504f1a4b05a647c6f # v1.2.2
+        env:
+          API_IMAGE: ghcr.io/${{ github.repository_owner }}/goal-tracker-api@${{ needs.build-and-push.outputs.api-digest }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          command_timeout: 60m
+          envs: API_IMAGE
+          script_path: .github/scripts/deploy-api.sh
+
+      - name: Deploy Web to server
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SERVER_HOST }}
@@ -111,25 +132,11 @@ jobs:
             set -e
             cd ~/goal-tracker
 
-            echo "🔑 Logging into GitHub Container Registry..."
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-
-            echo "📥 Pulling latest images..."
-            docker pull ghcr.io/${{ github.repository_owner }}/goal-tracker-api:latest
-            docker pull ghcr.io/${{ github.repository_owner }}/goal-tracker-web:latest
-
-            echo "🛑 Stopping old API and Web containers..."
-            docker compose stop api web || true
-            docker compose rm -f api web || true
-
-            echo "🚀 Starting all services..."
-            docker compose up -d
-
-            echo "🧹 Cleaning up old images..."
-            docker image prune -f
-
-            echo "✅ Deployment completed successfully!"
-            docker compose ps
+            registry_config=$(mktemp -d)
+            trap 'rmdir -- "$registry_config"' EXIT
+            docker --config "$registry_config" pull ghcr.io/${{ github.repository_owner }}/goal-tracker-web:latest
+            docker compose up -d --no-deps --pull never web
+            docker compose ps web
 
       - name: Notify deployment status
         if: always()

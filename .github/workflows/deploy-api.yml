@@ -8,6 +8,8 @@ on:
       - 'packages/shared/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/deploy-api.yml'
+      - '.github/scripts/deploy-api.sh'
+      - '.dockerignore'
   workflow_dispatch:
 
 concurrency:
@@ -46,6 +48,8 @@ jobs:
 
   build-and-push:
     needs: test
+    outputs:
+      api-digest: ${{ steps.build-api.outputs.digest }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -63,6 +67,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push API image
+        id: build-api
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -78,6 +83,8 @@ jobs:
     needs: build-and-push
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - name: Connect to Tailscale
         uses: tailscale/github-action@v4
         with:
@@ -86,31 +93,13 @@ jobs:
           tags: tag:ci
 
       - name: Deploy API to server
-        uses: appleboy/ssh-action@v1.0.3
+        uses: appleboy/ssh-action@2ead5e36573f08b82fbfce1504f1a4b05a647c6f # v1.2.2
+        env:
+          API_IMAGE: ghcr.io/${{ github.repository_owner }}/goal-tracker-api@${{ needs.build-and-push.outputs.api-digest }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          command_timeout: 30m
-          script: |
-            set -e
-            cd ~/goal-tracker
-
-            echo "🔑 Logging into GitHub Container Registry..."
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-
-            echo "📥 Pulling latest API image..."
-            docker pull ghcr.io/${{ github.repository_owner }}/goal-tracker-api:latest
-
-            echo "🛑 Stopping API container..."
-            docker compose stop api || true
-            docker compose rm -f api || true
-
-            echo "🚀 Starting API..."
-            docker compose up -d api
-
-            echo "🧹 Cleaning up old images..."
-            docker image prune -f
-
-            echo "✅ API deployment completed!"
-            docker compose ps api
+          command_timeout: 60m
+          envs: API_IMAGE
+          script_path: .github/scripts/deploy-api.sh

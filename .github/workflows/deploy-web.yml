@@ -2,7 +2,7 @@ name: Deploy Web
 
 on:
   push:
-    branches: ['*']
+    branches: [main]
     paths:
       - 'apps/web/**'
       - 'packages/shared/**'
@@ -41,6 +41,7 @@ jobs:
 
   build-and-push:
     needs: test
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read

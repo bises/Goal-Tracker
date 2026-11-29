@@ -27,6 +27,9 @@ jobs:
           filters: |
             api:
               - 'apps/api/**'
+              - '.dockerignore'
+              - '.github/scripts/deploy-api.sh'
+              - '.github/workflows/deploy-api.yml'
               - 'packages/shared/**'
               - 'pnpm-lock.yaml'
             web:
@@ -135,9 +138,36 @@ jobs:
           context: .
           file: ./apps/api/Dockerfile
           push: false
+          load: true
           tags: goal-tracker-api:pr-${{ github.event.pull_request.number }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Smoke test runtime image and database migrations
+        env:
+          API_IMAGE: goal-tracker-api:pr-${{ github.event.pull_request.number }}
+        run: |
+          bash -n .github/scripts/deploy-api.sh
+          trap 'docker rm -f goal-tracker-smoke-api goal-tracker-smoke-db || true; docker network rm goal-tracker-smoke || true' EXIT
+          docker network create goal-tracker-smoke
+          docker run -d --name goal-tracker-smoke-db --network goal-tracker-smoke \
+            -e POSTGRES_PASSWORD=test -e POSTGRES_DB=test postgres:15-alpine
+          for attempt in {1..30}; do
+            if docker exec goal-tracker-smoke-db pg_isready -h 127.0.0.1 -U postgres -d test; then break; fi
+            sleep 1
+          done
+          docker exec goal-tracker-smoke-db pg_isready -h 127.0.0.1 -U postgres -d test
+          docker run -d --name goal-tracker-smoke-api --network goal-tracker-smoke \
+            -e DATABASE_URL=postgresql://postgres:test@goal-tracker-smoke-db:5432/test "$API_IMAGE"
+          for attempt in {1..30}; do
+            if [ "$(docker inspect -f '{{.State.Health.Status}}' goal-tracker-smoke-api)" = healthy ]; then
+              docker exec goal-tracker-smoke-api curl -fsS http://127.0.0.1:3000/health
+              exit 0
+            fi
+            sleep 3
+          done
+          docker logs goal-tracker-smoke-api
+          exit 1
 
   # ---------------------------------------------------
   # Web — lint, typecheck, test, build

@@ -12,8 +12,12 @@
 !apps/api
 !apps/api/package.json
 !apps/api/tsconfig.json
+!apps/api/prisma.config.ts
+!apps/api/entrypoint.sh
 !apps/api/src
+!apps/api/src/**
 !apps/api/prisma
+!apps/api/prisma/**
 !apps/api/Dockerfile
 !apps/web
 !apps/web/package.json
@@ -36,4 +40,8 @@ apps/api/dist
 apps/web/dist
 .git
 **/.pnpm-store
+**/node_modules
+**/dist
+**/build
+apps/api/src/__tests__
 apps/api/.pnpm-store
