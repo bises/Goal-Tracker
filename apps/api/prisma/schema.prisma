@@ -16,6 +16,7 @@ model User {
   updatedAt DateTime @updatedAt
   goals     Goal[]
   tasks     Task[]
+  ideas     Idea[]
 
   @@index([sub])
   @@index([email])
@@ -26,6 +27,7 @@ model Goal {
   title            String
   description      String?
   type             GoalType       @default(TOTAL_TARGET)
+  progressMode     GoalProgressMode @default(AUTOMATIC)
   targetValue      Float?
   currentValue     Float          @default(0)
   stepSize         Float          @default(1)
@@ -45,8 +47,10 @@ model Goal {
   user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   goalTasks        GoalTask[]
   progress         Progress[]
+  proposedIdeas    Idea[]
 
   @@index([userId])
+  @@index([parentId, isMarkedComplete])
 }
 
 model Task {
@@ -70,11 +74,67 @@ model Task {
   goalTasks                 GoalTask[]
   parentTask                Task?         @relation("TaskHierarchy", fields: [parentTaskId], references: [id], onDelete: Cascade)
   subTasks                  Task[]        @relation("TaskHierarchy")
+  committedIdea             Idea?
   user                      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([scheduledDate, isCompleted])
   @@index([isCompleted])
+}
+
+model Idea {
+  id              String       @id @default(uuid())
+  userId          Int
+  requestId       String
+  originalText    String
+  title           String
+  project         String?
+  nextStep        String?
+  status          IdeaStatus   @default(INBOX)
+  revision        Int          @default(0)
+  proposedGoalId  String?
+  committedTaskId String?      @unique
+  source          IdeaSource
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  proposedGoal    Goal?        @relation(fields: [proposedGoalId], references: [id], onDelete: SetNull)
+  committedTask   Task?        @relation(fields: [committedTaskId], references: [id], onDelete: SetNull)
+  updates         IdeaUpdate[]
+
+  @@unique([userId, requestId])
+  @@index([userId, updatedAt, id])
+  @@index([proposedGoalId])
+}
+
+model IdeaUpdate {
+  id              String     @id @default(uuid())
+  ideaId          String
+  requestId       String?
+  body            String
+  source          IdeaSource
+  sourceName      String?
+  sourceUrl       String?
+  nextStep        String?
+  changesNextStep Boolean    @default(false)
+  revision        Int
+  createdAt       DateTime   @default(now())
+  idea            Idea       @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+
+  @@unique([ideaId, requestId])
+  @@unique([ideaId, revision])
+}
+
+enum IdeaStatus {
+  INBOX
+  LATER
+  DROPPED
+  COMMITTED
+}
+
+enum IdeaSource {
+  WEB
+  AGENT
 }
 
 model GoalTask {
@@ -96,6 +156,11 @@ model Progress {
   note       String?
   customData String?
   goal       Goal     @relation(fields: [goalId], references: [id], onDelete: Cascade)
+}
+
+enum GoalProgressMode {
+  AUTOMATIC
+  COMPLETED_SUBGOALS
 }
 
 enum GoalType {

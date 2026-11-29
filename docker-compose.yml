@@ -24,6 +24,7 @@ services:
     environment:
       DATABASE_URL: "postgresql://user:password@postgres:5432/goaltracker"
       PORT: 3001
+      AUTH0_WEB_CLIENT_ID: ${AUTH0_WEB_CLIENT_ID:-${VITE_AUTH0_CLIENT_ID:-}}
     depends_on:
       - postgres
     networks:
