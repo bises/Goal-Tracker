@@ -61,23 +61,6 @@ export function errorHandler(
     return;
   }
 
-  // 1b. Date parsing error from @goal-tracker/shared parseDateOnly (HTTP 400)
-  if (
-    err instanceof Error &&
-    (err.message.startsWith('Invalid calendar date') ||
-      err.message.startsWith('Invalid date components') ||
-      err.message.startsWith('Invalid date format'))
-  ) {
-    const message = err.message;
-    res.status(400).json({
-      errorCode: 'VALIDATION_ERROR',
-      message,
-      error: message,
-      details: [{ path: 'scheduledDate', message }],
-    });
-    return;
-  }
-
   // 2. Determine HTTP Status Code
   const statusCode =
     typeof err?.statusCode === 'number'

@@ -15,6 +15,7 @@ export const TaskCategoryEnum = z.enum([
 
 const dateStringRegex = /^\d{4}-\d{2}-\d{2}$/;
 const timeStringRegex = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+const postgresIntMax = 2147483647;
 
 export const dateStringSchema = z
   .string({ invalid_type_error: 'Date must be a string' })
@@ -37,13 +38,16 @@ export const optionalDateStringSchema = dateStringSchema
   .or(z.literal(''))
   .transform((val) => (val === '' ? null : val));
 
+const taskSizeNumber = z.number().int().min(1, 'Size must be at least 1').max(postgresIntMax);
+const estimatedDuration = z.number().int().min(0).max(postgresIntMax).optional().nullable();
+
 export const taskSizeSchema = z.union([
-  z.number().int().min(1, 'Size must be at least 1'),
+  taskSizeNumber,
   z
     .string()
     .regex(/^\d+$/, 'Size must be a positive integer')
     .transform(Number)
-    .pipe(z.number().int().min(1, 'Size must be at least 1')),
+    .pipe(taskSizeNumber),
 ]);
 
 export const createTaskSchema = z.object({
@@ -78,7 +82,7 @@ export const createTaskSchema = z.object({
     .nullable()
     .or(z.literal(''))
     .transform((val) => (val === '' ? null : val)),
-  estimatedDurationMinutes: z.number().int().min(0).optional().nullable(),
+  estimatedDurationMinutes: estimatedDuration,
   estimatedCompletionDate: optionalDateStringSchema,
 });
 
@@ -115,7 +119,7 @@ export const updateTaskSchema = z.object({
     .nullable()
     .or(z.literal(''))
     .transform((val) => (val === '' ? null : val)),
-  estimatedDurationMinutes: z.number().int().min(0).optional().nullable(),
+  estimatedDurationMinutes: estimatedDuration,
   estimatedCompletionDate: optionalDateStringSchema,
 });
 
@@ -169,7 +173,7 @@ export const listTasksQuerySchema = z
       .transform(Number)
       .pipe(z.number().int().min(1).max(100))
       .optional(),
-    month: z.string().regex(/^\d{4}-\d{2}$/, 'Must be YYYY-MM').optional(),
+    month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Must be a valid YYYY-MM month').optional(),
     date: dateStringSchema.optional(),
     unscheduled: z.enum(['true', 'false']).optional(),
     goalId: z.string().min(1).optional(),

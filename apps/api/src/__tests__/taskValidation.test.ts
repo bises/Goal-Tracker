@@ -469,6 +469,41 @@ describe('Task Routes Zod Validation & Normalized Error Responses (Issue #3)', (
     });
   });
 
+  describe('Storage bounds and task date queries', () => {
+    it.each([
+      { field: 'size', value: 2147483648 },
+      { field: 'size', value: '2147483648' },
+      { field: 'estimatedDurationMinutes', value: 2147483648 },
+    ])('rejects $field values that cannot fit in PostgreSQL', async ({ field, value }) => {
+      const res = await request(app)
+        .post('/api/tasks')
+        .send({ title: 'Out of range', [field]: value })
+        .expect(400);
+      expect(res.body).toMatchObject({ errorCode: 'VALIDATION_ERROR', details: [{ path: field }] });
+      expect(prisma.task.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects an out-of-range month instead of listing another month', async () => {
+      const res = await request(app).get('/api/tasks?month=2026-13').expect(400);
+      expect(res.body).toMatchObject({ errorCode: 'VALIDATION_ERROR', details: [{ path: 'month' }] });
+      expect(prisma.task.findMany).not.toHaveBeenCalled();
+    });
+
+    it('lists the entire UTC date used by the scheduling endpoint', async () => {
+      (prisma.task.findMany as jest.Mock).mockResolvedValue([]);
+      await request(app).get('/api/tasks/scheduled/2026-11-29').expect(200);
+      expect(prisma.task.findMany).toHaveBeenCalledWith(expect.objectContaining({
+        where: {
+          userId: mockUser.id,
+          scheduledDate: {
+            gte: new Date('2026-11-29T00:00:00.000Z'),
+            lt: new Date('2026-11-30T00:00:00.000Z'),
+          },
+        },
+      }));
+    });
+  });
+
   describe('Unexpected Error Handling (HTTP 500 Normalization)', () => {
     it('normalizes unexpected 500 errors and suppresses stack traces in response', async () => {
       (prisma.task.findFirst as jest.Mock).mockRejectedValueOnce(

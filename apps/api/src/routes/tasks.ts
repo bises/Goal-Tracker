@@ -741,16 +741,16 @@ router.get(
   async (req, res, next) => {
     try {
       const user = await ensureUser(req);
-      const date = new Date(req.params.date);
-      const startOfDay = new Date(date.setHours(0, 0, 0, 0));
-      const endOfDay = new Date(date.setHours(23, 59, 59, 999));
+      const startOfDay = parseDateOnly(req.params.date);
+      const nextDay = new Date(startOfDay);
+      nextDay.setUTCDate(nextDay.getUTCDate() + 1);
 
       const tasks = await prisma.task.findMany({
         where: {
           userId: user.id,
           scheduledDate: {
             gte: startOfDay,
-            lte: endOfDay,
+            lt: nextDay,
           },
         },
         include: taskWithGoals,
