@@ -1,7 +1,9 @@
 FROM node:22-alpine AS builder
 
-# Accept build argument for API URL only (may vary by environment)
 ARG VITE_API_URL=http://localhost:3000
+ARG VITE_AUTH0_DOMAIN
+ARG VITE_AUTH0_CLIENT_ID
+ARG VITE_AUTH0_AUDIENCE
 
 WORKDIR /app
 
@@ -26,9 +28,10 @@ RUN pnpm install --frozen-lockfile
 WORKDIR /app/packages/shared
 RUN pnpm build
 
-# Build with environment variable
 WORKDIR /app/apps/web
 ENV VITE_API_URL=$VITE_API_URL
+RUN test -n "$VITE_AUTH0_DOMAIN" && test -n "$VITE_AUTH0_CLIENT_ID" && test -n "$VITE_AUTH0_AUDIENCE" \
+    || (echo 'VITE_AUTH0_DOMAIN, VITE_AUTH0_CLIENT_ID, and VITE_AUTH0_AUDIENCE are required' >&2; exit 1)
 RUN pnpm build
 
 FROM nginx:alpine
