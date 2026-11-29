@@ -132,6 +132,73 @@ describe('Task Routes Zod Validation & Normalized Error Responses (Issue #3)', (
       expect(res.body.details[0].message).toMatch(/YYYY-MM-DD/);
     });
 
+    it('returns 400 with VALIDATION_ERROR when scheduledDate is an impossible calendar date (e.g. 2027-02-29)', async () => {
+      const res = await request(app)
+        .post('/api/tasks')
+        .send({
+          title: 'Impossible Date Task',
+          scheduledDate: '2027-02-29',
+        })
+        .expect(400);
+
+      expect(res.body.errorCode).toBe('VALIDATION_ERROR');
+      expect(res.body.details[0].path).toBe('scheduledDate');
+      expect(res.body.details[0].message).toBe('Invalid calendar date');
+    });
+
+    it('returns 400 with VALIDATION_ERROR when estimatedCompletionDate is an impossible calendar date', async () => {
+      const res = await request(app)
+        .post('/api/tasks')
+        .send({
+          title: 'Impossible Date Task',
+          estimatedCompletionDate: '2027-02-29',
+        })
+        .expect(400);
+
+      expect(res.body.errorCode).toBe('VALIDATION_ERROR');
+      expect(res.body.details[0].path).toBe('estimatedCompletionDate');
+      expect(res.body.details[0].message).toBe('Invalid calendar date');
+    });
+
+    it('returns 400 with VALIDATION_ERROR when size is 0 (numeric)', async () => {
+      const res = await request(app)
+        .post('/api/tasks')
+        .send({
+          title: 'Zero Size Task',
+          size: 0,
+        })
+        .expect(400);
+
+      expect(res.body.errorCode).toBe('VALIDATION_ERROR');
+      expect(res.body.details[0].path).toBe('size');
+    });
+
+    it('returns 400 with VALIDATION_ERROR when size is "0" (converted string)', async () => {
+      const res = await request(app)
+        .post('/api/tasks')
+        .send({
+          title: 'Zero String Size Task',
+          size: '0',
+        })
+        .expect(400);
+
+      expect(res.body.errorCode).toBe('VALIDATION_ERROR');
+      expect(res.body.details[0].path).toBe('size');
+    });
+
+    it('returns 400 with VALIDATION_ERROR when customData is an object', async () => {
+      const res = await request(app)
+        .post('/api/tasks')
+        .send({
+          title: 'Object CustomData Task',
+          customData: { nested: 'data' },
+        })
+        .expect(400);
+
+      expect(res.body.errorCode).toBe('VALIDATION_ERROR');
+      expect(res.body.details[0].path).toBe('customData');
+    });
+
     it('returns 400 when priority is invalid enum value', async () => {
       const res = await request(app)
         .post('/api/tasks')
@@ -219,6 +286,51 @@ describe('Task Routes Zod Validation & Normalized Error Responses (Issue #3)', (
 
       expect(res.body.errorCode).toBe('VALIDATION_ERROR');
       expect(res.body.details[0].path).toBe('estimatedCompletionDate');
+    });
+
+    it('returns 400 when scheduledDate is an impossible calendar date', async () => {
+      (prisma.task.findFirst as jest.Mock).mockResolvedValue(mockTask);
+
+      const res = await request(app)
+        .put('/api/tasks/task-1')
+        .send({
+          scheduledDate: '2027-02-29',
+        })
+        .expect(400);
+
+      expect(res.body.errorCode).toBe('VALIDATION_ERROR');
+      expect(res.body.details[0].path).toBe('scheduledDate');
+      expect(res.body.details[0].message).toBe('Invalid calendar date');
+    });
+
+    it('returns 400 when size is 0 or "0" on update', async () => {
+      (prisma.task.findFirst as jest.Mock).mockResolvedValue(mockTask);
+
+      const res1 = await request(app)
+        .put('/api/tasks/task-1')
+        .send({ size: 0 })
+        .expect(400);
+      expect(res1.body.errorCode).toBe('VALIDATION_ERROR');
+      expect(res1.body.details[0].path).toBe('size');
+
+      const res2 = await request(app)
+        .put('/api/tasks/task-1')
+        .send({ size: '0' })
+        .expect(400);
+      expect(res2.body.errorCode).toBe('VALIDATION_ERROR');
+      expect(res2.body.details[0].path).toBe('size');
+    });
+
+    it('returns 400 when customData is an object on update', async () => {
+      (prisma.task.findFirst as jest.Mock).mockResolvedValue(mockTask);
+
+      const res = await request(app)
+        .put('/api/tasks/task-1')
+        .send({ customData: { bad: 'object' } })
+        .expect(400);
+
+      expect(res.body.errorCode).toBe('VALIDATION_ERROR');
+      expect(res.body.details[0].path).toBe('customData');
     });
 
     it('returns 404 with normalized NOT_FOUND envelope when task does not exist', async () => {
@@ -321,6 +433,39 @@ describe('Task Routes Zod Validation & Normalized Error Responses (Issue #3)', (
 
       expect(res.body.errorCode).toBe('VALIDATION_ERROR');
       expect(res.body.details[0].path).toBe('scheduledDate');
+    });
+
+    it('returns 400 when scheduledDate is an impossible calendar date (e.g. 2027-02-29)', async () => {
+      const res = await request(app)
+        .post('/api/tasks/task-1/schedule')
+        .send({ scheduledDate: '2027-02-29' })
+        .expect(400);
+
+      expect(res.body.errorCode).toBe('VALIDATION_ERROR');
+      expect(res.body.details[0].path).toBe('scheduledDate');
+      expect(res.body.details[0].message).toBe('Invalid calendar date');
+    });
+
+    it('accepts valid leap year date (2024-02-29) and updates task with UTC Date', async () => {
+      (prisma.task.findFirst as jest.Mock).mockResolvedValue(mockTask);
+      (prisma.task.update as jest.Mock).mockResolvedValue({
+        ...mockTask,
+        scheduledDate: new Date('2024-02-29T00:00:00.000Z'),
+      });
+
+      const res = await request(app)
+        .post('/api/tasks/task-1/schedule')
+        .send({ scheduledDate: '2024-02-29' })
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+      expect(prisma.task.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            scheduledDate: new Date(Date.UTC(2024, 1, 29)),
+          }),
+        })
+      );
     });
   });
 

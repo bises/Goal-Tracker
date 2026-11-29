@@ -938,11 +938,10 @@ router.post(
         throw error;
       }
 
-      // Parse YYYY-MM-DD string as local date (not UTC)
+      // Parse YYYY-MM-DD string for date-only field
       let parsedDate = null;
       if (scheduledDate) {
-        const [year, month, day] = scheduledDate.split('-').map(Number);
-        parsedDate = new Date(year, month - 1, day);
+        parsedDate = parseDateOnly(scheduledDate);
       }
 
       const task = await prisma.task.update({

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseDateOnly } from '@goal-tracker/shared';
 
 export const TaskPriorityEnum = z.enum(['LOW', 'MEDIUM', 'HIGH']);
 export const TaskCategoryEnum = z.enum([
@@ -15,21 +16,44 @@ export const TaskCategoryEnum = z.enum([
 const dateStringRegex = /^\d{4}-\d{2}-\d{2}$/;
 const timeStringRegex = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
+export const dateStringSchema = z
+  .string({ invalid_type_error: 'Date must be a string' })
+  .regex(dateStringRegex, 'Date must be in YYYY-MM-DD format')
+  .refine(
+    (val) => {
+      try {
+        parseDateOnly(val);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    { message: 'Invalid calendar date' }
+  );
+
+export const optionalDateStringSchema = dateStringSchema
+  .optional()
+  .nullable()
+  .or(z.literal(''))
+  .transform((val) => (val === '' ? null : val));
+
+export const taskSizeSchema = z.union([
+  z.number().int().min(1, 'Size must be at least 1'),
+  z
+    .string()
+    .regex(/^\d+$/, 'Size must be a positive integer')
+    .transform(Number)
+    .pipe(z.number().int().min(1, 'Size must be at least 1')),
+]);
+
 export const createTaskSchema = z.object({
   title: z
     .string({ required_error: 'Title is required' })
     .trim()
     .min(1, 'Title is required'),
   description: z.string().optional().nullable(),
-  size: z
-    .union([z.number().int().min(1), z.string().regex(/^\d+$/).transform(Number)])
-    .optional()
-    .default(1),
-  scheduledDate: z
-    .string()
-    .regex(dateStringRegex, 'scheduledDate must be YYYY-MM-DD')
-    .optional()
-    .nullable(),
+  size: taskSizeSchema.optional().default(1),
+  scheduledDate: optionalDateStringSchema,
   goalIds: z.array(z.string().min(1)).optional().default([]),
   parentTaskId: z
     .string()
@@ -38,7 +62,7 @@ export const createTaskSchema = z.object({
     .nullable()
     .or(z.literal(''))
     .transform((val) => (val === '' ? null : val)),
-  customData: z.any().optional().nullable(),
+  customData: z.string().optional().nullable(),
   priority: TaskPriorityEnum.optional()
     .nullable()
     .or(z.literal(''))
@@ -55,11 +79,7 @@ export const createTaskSchema = z.object({
     .or(z.literal(''))
     .transform((val) => (val === '' ? null : val)),
   estimatedDurationMinutes: z.number().int().min(0).optional().nullable(),
-  estimatedCompletionDate: z
-    .string()
-    .regex(dateStringRegex, 'estimatedCompletionDate must be YYYY-MM-DD')
-    .optional()
-    .nullable(),
+  estimatedCompletionDate: optionalDateStringSchema,
 });
 
 export const updateTaskSchema = z.object({
@@ -69,14 +89,8 @@ export const updateTaskSchema = z.object({
     .min(1, 'Title cannot be empty')
     .optional(),
   description: z.string().optional().nullable(),
-  size: z
-    .union([z.number().int().min(1), z.string().regex(/^\d+$/).transform(Number)])
-    .optional(),
-  scheduledDate: z
-    .string()
-    .regex(dateStringRegex, 'scheduledDate must be YYYY-MM-DD')
-    .optional()
-    .nullable(),
+  size: taskSizeSchema.optional(),
+  scheduledDate: optionalDateStringSchema,
   parentTaskId: z
     .string()
     .min(1)
@@ -84,7 +98,7 @@ export const updateTaskSchema = z.object({
     .nullable()
     .or(z.literal(''))
     .transform((val) => (val === '' ? null : val)),
-  customData: z.any().optional().nullable(),
+  customData: z.string().optional().nullable(),
   isCompleted: z.boolean().optional(),
   priority: TaskPriorityEnum.optional()
     .nullable()
@@ -102,11 +116,7 @@ export const updateTaskSchema = z.object({
     .or(z.literal(''))
     .transform((val) => (val === '' ? null : val)),
   estimatedDurationMinutes: z.number().int().min(0).optional().nullable(),
-  estimatedCompletionDate: z
-    .string()
-    .regex(dateStringRegex, 'estimatedCompletionDate must be YYYY-MM-DD')
-    .optional()
-    .nullable(),
+  estimatedCompletionDate: optionalDateStringSchema,
 });
 
 export const setTaskCompletionSchema = z.object({
@@ -129,11 +139,7 @@ export const unlinkGoalSchema = z.object({
 });
 
 export const scheduleTaskSchema = z.object({
-  scheduledDate: z
-    .string()
-    .regex(dateStringRegex, 'scheduledDate must be YYYY-MM-DD')
-    .optional()
-    .nullable(),
+  scheduledDate: optionalDateStringSchema,
 });
 
 export const deleteGoalIdsSchema = z.object({
@@ -145,7 +151,7 @@ export const taskIdParamSchema = z.object({
 });
 
 export const scheduledDateParamSchema = z.object({
-  date: z.string().min(1, 'Date parameter is required'),
+  date: dateStringSchema,
 });
 
 export const listTasksQuerySchema = z
@@ -164,7 +170,7 @@ export const listTasksQuerySchema = z
       .pipe(z.number().int().min(1).max(100))
       .optional(),
     month: z.string().regex(/^\d{4}-\d{2}$/, 'Must be YYYY-MM').optional(),
-    date: z.string().regex(dateStringRegex, 'Must be YYYY-MM-DD').optional(),
+    date: dateStringSchema.optional(),
     unscheduled: z.enum(['true', 'false']).optional(),
     goalId: z.string().min(1).optional(),
   })
