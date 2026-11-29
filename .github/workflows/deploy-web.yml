@@ -2,13 +2,14 @@ name: Deploy Web
 
 on:
   push:
-    branches: ['*']
+    branches: [main]
     paths:
       - 'apps/web/**'
       - 'packages/shared/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/deploy-web.yml'
   workflow_dispatch:
+  workflow_call:
 
 concurrency:
   group: deploy-web
@@ -69,6 +70,9 @@ jobs:
           push: true
           build-args: |
             VITE_API_URL=${{ secrets.VITE_API_URL }}
+            VITE_AUTH0_DOMAIN=${{ vars.AUTH0_DOMAIN }}
+            VITE_AUTH0_CLIENT_ID=${{ vars.AUTH0_WEB_CLIENT_ID }}
+            VITE_AUTH0_AUDIENCE=${{ vars.AUTH0_AUDIENCE }}
           tags: |
             ghcr.io/${{ github.repository_owner }}/goal-tracker-web:${{ github.sha }}
             ghcr.io/${{ github.repository_owner }}/goal-tracker-web:latest
@@ -108,7 +112,7 @@ jobs:
             docker compose rm -f web || true
 
             echo "🚀 Starting Web..."
-            docker compose up -d web
+            docker compose up -d --no-deps web
 
             echo "🧹 Cleaning up old images..."
             docker image prune -f
