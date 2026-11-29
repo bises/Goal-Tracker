@@ -3,6 +3,7 @@ import express from 'express';
 import authRoutes from './routes/auth';
 import calendarRoutes from './routes/calendar';
 import goalRoutes from './routes/goals';
+import ideaRoutes from './routes/ideas';
 import taskRoutes from './routes/tasks';
 
 // Get version from environment variable or default to 1.0.0
@@ -15,6 +16,7 @@ app.use(express.json());
 
 app.use('/api/auth', authRoutes);
 app.use('/api/goals', goalRoutes);
+app.use('/api/ideas', ideaRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/calendar', calendarRoutes);
 

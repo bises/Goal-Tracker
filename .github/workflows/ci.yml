@@ -72,6 +72,21 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://test:test@localhost:5432/test
+      RUN_IDEA_DB_TESTS: 'true'
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -93,6 +108,9 @@ jobs:
 
       - name: TypeScript check
         run: cd apps/api && npx tsc --noEmit
+
+      - name: Apply database migrations
+        run: pnpm --filter api exec prisma migrate deploy
 
       - name: Run API tests
         run: pnpm --filter api test

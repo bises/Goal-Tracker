@@ -63,7 +63,7 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^http:\/\/localhost:3000\/api\/.*/i,
+            urlPattern: /^http:\/\/localhost:3000\/api\/(?!ideas(?:[/?]|$)).*/i,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'api-cache',

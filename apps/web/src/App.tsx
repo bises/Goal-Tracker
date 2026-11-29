@@ -11,6 +11,7 @@ import { useTaskContext } from './contexts/TaskContext';
 import { AchievementDashboardPage } from './pages/AchievementDashboardPage';
 import { GoalDetailsPage } from './pages/GoalDetailsPage';
 import { GoalsPage } from './pages/GoalsPage';
+import { IdeaDetailPage, IdeasPage } from './pages/IdeasPage';
 import { PlannerPage } from './pages/PlannerPage';
 import { TasksPage } from './pages/TasksPage';
 
@@ -92,6 +93,22 @@ function App() {
             element={
               <ProtectedRoute>
                 <TasksPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/ideas"
+            element={
+              <ProtectedRoute>
+                <IdeasPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/ideas/:id"
+            element={
+              <ProtectedRoute>
+                <IdeaDetailPage />
               </ProtectedRoute>
             }
           />

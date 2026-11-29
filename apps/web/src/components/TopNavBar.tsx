@@ -8,7 +8,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuth0 } from '@auth0/auth0-react';
-import { LogOut } from 'lucide-react';
+import { Lightbulb, LogOut } from 'lucide-react';
+import { NavLink } from 'react-router-dom';
 
 export const TopNavBar = () => {
   const { user, logout } = useAuth0();
@@ -48,7 +49,16 @@ export const TopNavBar = () => {
           </div>
 
           {/* Right Side - User Section */}
-          <div className="flex items-center">
+          <div className="flex items-center gap-2">
+            <NavLink
+              to="/ideas"
+              className={({ isActive }) =>
+                `inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring ${isActive ? 'bg-accent text-accent-foreground' : 'hover:bg-white/50'}`
+              }
+            >
+              <Lightbulb aria-hidden="true" size={16} />
+              Ideas
+            </NavLink>
             {/* User Dropdown Menu */}
             <DropdownMenu>
               <DropdownMenuTrigger className="flex items-center gap-2 sm:gap-3 px-2 sm:px-3 py-2 hover:bg-white/50 rounded-full transition-all outline-none">
