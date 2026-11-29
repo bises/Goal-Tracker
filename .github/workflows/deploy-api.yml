@@ -7,7 +7,6 @@ on:
       - 'apps/api/**'
       - 'packages/shared/**'
       - 'pnpm-lock.yaml'
-      - '.github/workflows/deploy-api.yml'
   workflow_dispatch:
     inputs:
       api_image_tag:

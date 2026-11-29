@@ -11,4 +11,4 @@ Set these repository Actions variables using the existing Auth0 applications and
 
 The web workflow injects the web settings at build time. The API workflow passes the two client IDs into the server's API service using a temporary Compose override. Deploy All calls these same workflows.
 
-The API workflow uses a commit-specific image tag. To deploy an image already built by Actions, dispatch **Deploy API** with its full commit SHA as `api_image_tag`. The workflow uses an image present on the server under that exact tag or pulls it from GHCR when absent.
+The API workflow uses a commit-specific image tag. A workflow-only change leaves the current API running. To apply the new configuration to an image already built by Actions, dispatch **Deploy API** with its full commit SHA as `api_image_tag`. The workflow uses an image present on the server under that exact tag or pulls it from GHCR when absent.
