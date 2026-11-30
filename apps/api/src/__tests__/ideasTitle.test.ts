@@ -1,4 +1,4 @@
-import { deriveIdeaTitle } from '../routes/ideas';
+import { deriveIdeaTitle } from '@goal-tracker/shared';
 
 describe('deriveIdeaTitle', () => {
   it('uses the first non-empty line and collapses extra whitespace', () => {

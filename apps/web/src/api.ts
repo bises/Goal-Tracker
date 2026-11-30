@@ -1,3 +1,4 @@
+import { deriveIdeaTitle } from '@goal-tracker/shared';
 import { Goal, GoalTasksResponse, PaginatedTasksResponse, Progress, Task } from './types';
 import type { Idea, IdeaDetail, IdeaReview, IdeaStatus, IdeaUpdate } from './ideaTypes';
 
@@ -93,8 +94,8 @@ async function ideaRequest<T>(path: string, method = 'GET', body?: object): Prom
 }
 
 export const ideaApi = {
-  capture: (originalText: string, requestId: string) =>
-    ideaRequest<Idea>('', 'POST', { originalText, requestId }),
+  capture: (originalText: string, requestId: string, title = deriveIdeaTitle(originalText)) =>
+    ideaRequest<Idea>('', 'POST', { originalText, title, requestId }),
   list: (q: string, status: IdeaStatus | '', page: number) => {
     const query = new URLSearchParams({ q, page: String(page) });
     if (status) query.set('status', status);

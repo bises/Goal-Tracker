@@ -31,8 +31,8 @@ integration('Ideas with PostgreSQL', () => {
   const scopes = 'read:ideas write:ideas write:tasks read:tasks read:goals';
   const authenticated = (req: request.Test, sub = owner, client = web, permissions = scopes) =>
     req.set('X-Test-Owner', sub).set('X-Test-Client', client).set('X-Test-Scopes', permissions);
-  const capture = (originalText: string, requestId = randomUUID()) =>
-    authenticated(request(app).post('/api/ideas')).send({ originalText, requestId });
+  const capture = (originalText: string, requestId = randomUUID(), title = 'Idea title') =>
+    authenticated(request(app).post('/api/ideas')).send({ originalText, title, requestId });
   const commit = (
     id: string,
     revision: number,
@@ -84,6 +84,9 @@ integration('Ideas with PostgreSQL', () => {
     await authenticated(request(app).post('/api/ideas'), owner, 'mcp', 'read:ideas')
       .send({ title: 'Forbidden', originalText: 'Forbidden', requestId: randomUUID() })
       .expect(403);
+    await authenticated(request(app).post('/api/ideas'), owner, web)
+      .send({ originalText: 'Missing web title', requestId: randomUUID() })
+      .expect(400);
     await authenticated(request(app).post('/api/ideas'), owner, 'mcp')
       .send({ originalText: 'Missing MCP title', requestId: randomUUID() })
       .expect(400);
