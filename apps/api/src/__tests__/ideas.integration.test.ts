@@ -82,8 +82,14 @@ integration('Ideas with PostgreSQL', () => {
     await authenticated(request(app).get(`/api/ideas/${one.body.id}`), other).expect(404);
     await authenticated(request(app).get('/api/ideas'), owner, 'mcp', 'read:tasks').expect(403);
     await authenticated(request(app).post('/api/ideas'), owner, 'mcp', 'read:ideas')
-      .send({ originalText: 'Forbidden', requestId: randomUUID() })
+      .send({ title: 'Forbidden', originalText: 'Forbidden', requestId: randomUUID() })
       .expect(403);
+    await authenticated(request(app).post('/api/ideas'), owner, 'mcp')
+      .send({ originalText: 'Missing MCP title', requestId: randomUUID() })
+      .expect(400);
+    await authenticated(request(app).post('/api/ideas'), owner, 'mcp')
+      .send({ title: 'MCP idea', originalText: 'Captured by MCP', requestId: randomUUID() })
+      .expect(201);
     await request(app).get('/api/ideas').expect(401);
   });
 
