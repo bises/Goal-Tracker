@@ -1,0 +1,2 @@
+.github/scripts/deploy-api.sh text eol=lf
+apps/api/entrypoint.sh text eol=lf
