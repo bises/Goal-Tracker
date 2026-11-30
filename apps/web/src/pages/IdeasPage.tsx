@@ -43,6 +43,7 @@ function useRequestId() {
 }
 
 export function IdeasPage() {
+  const [title, setTitle] = useState('');
   const [draft, setDraft] = useState('');
   const [saved, setSaved] = useState<Idea | null>(null);
   const [saving, setSaving] = useState(false);
@@ -76,12 +77,14 @@ export function IdeasPage() {
 
   async function capture(event: FormEvent) {
     event.preventDefault();
-    if (saving || !draft.trim()) return;
+    if (saving || !title.trim() || !draft.trim()) return;
     setSaving(true);
     setSaved(null);
     setSaveError('');
     try {
-      setSaved(await ideaApi.capture(draft, request.forBody(draft)));
+      const requestId = request.forBody(`${title}\0${draft}`);
+      setSaved(await ideaApi.capture(title, draft, requestId));
+      setTitle('');
       setDraft('');
       request.clear();
       setReload((value) => value + 1);
@@ -96,6 +99,19 @@ export function IdeasPage() {
     <main className="mx-auto max-w-3xl space-y-5">
       <h1 className="text-3xl font-bold tracking-tight">Ideas</h1>
       <form className={panel} onSubmit={capture}>
+        <label className="block font-semibold" htmlFor="idea-title">
+          Title
+        </label>
+        <input
+          id="idea-title"
+          type="text"
+          className={field}
+          maxLength={160}
+          required
+          value={title}
+          disabled={saving}
+          onChange={(event) => setTitle(event.target.value)}
+        />
         <label className="block font-semibold" htmlFor="idea-capture">
           What’s your idea?
         </label>
@@ -110,7 +126,7 @@ export function IdeasPage() {
           onChange={(event) => setDraft(event.target.value)}
         />
         <div className="flex flex-wrap items-center gap-3">
-          <Button className="min-h-11" disabled={saving || !draft.trim()}>
+          <Button className="min-h-11" disabled={saving || !title.trim() || !draft.trim()}>
             {saving ? 'Saving…' : 'Save idea'}
           </Button>
           <div role="status">

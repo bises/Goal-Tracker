@@ -48,7 +48,7 @@ describe('Ideas UI', () => {
   });
   afterEach(cleanup);
 
-  it('keeps the one-field draft and reuses its request ID after a lost response', async () => {
+  it('keeps the capture draft and reuses its request ID after a lost response', async () => {
     vi.mocked(ideaApi.capture)
       .mockRejectedValueOnce(new Error('Connection dropped'))
       .mockResolvedValueOnce(idea);
@@ -57,11 +57,14 @@ describe('Ideas UI', () => {
         <IdeasPage />
       </MemoryRouter>
     );
+    const titleInput = screen.getByRole('textbox', { name: 'Title' });
     const textbox = screen.getByRole('textbox', { name: 'What’s your idea?' });
     const save = screen.getByRole('button', { name: 'Save idea' });
+    fireEvent.change(titleInput, { target: { value: idea.title } });
     fireEvent.change(textbox, { target: { value: idea.originalText } });
     fireEvent.click(save);
     expect(await screen.findByRole('alert')).toHaveTextContent('Connection dropped');
+    expect(titleInput).toHaveValue(idea.title);
     expect(textbox).toHaveValue(idea.originalText);
     fireEvent.click(save);
     expect(await screen.findByRole('link', { name: 'Open idea' })).toHaveAttribute(
@@ -71,6 +74,7 @@ describe('Ideas UI', () => {
     const calls = vi.mocked(ideaApi.capture).mock.calls;
     expect(calls).toHaveLength(2);
     expect(calls[0]).toEqual(calls[1]);
+    expect(titleInput).toHaveValue('');
     expect(textbox).toHaveValue('');
   });
 

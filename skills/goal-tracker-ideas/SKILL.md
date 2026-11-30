@@ -7,7 +7,7 @@ description: Save, find, resume, and update ideas across conversations in the us
 
 Use the configured Goal Tracker MCP tools on the user's account. The MCP client needs `read:ideas` to read and `write:ideas` plus `GOAL_TRACKER_ALLOW_WRITES=true` to save. If the tools or permissions are unavailable, report that and point to Ideas in the Goal Tracker web app.
 
-- **Capture.** Use `capture_idea` with the user's original wording and a fresh request UUID. Confirm the title and returned idea ID after the write succeeds.
+- **Capture.** Use `capture_idea` with a concise `title`, the user's `originalText`, and a fresh `requestId` UUID. Confirm the title and returned idea ID after the write succeeds.
 - **Resume.** Use a known ID or call `search_ideas` with a distinctive phrase. Read the best match with `get_idea`. If multiple ideas plausibly match a requested update, ask which idea to use. Summarize the latest meaningful decision, next step, and status.
 - **Update.** Use `add_idea_update` with the confirmed idea ID, a fresh request UUID, and a concise description of the change. Include a source URL when available. Supply `nextStep` when it changed, leave it out to preserve it, and use `null` only when the user wants it cleared. Mark uncertain claims as such.
 

@@ -47,6 +47,7 @@ export function registerIdeaTools(server: McpServer, api: GoalTrackerApiClient):
     {
       description: 'Save an idea in Inbox. Reuse the request ID if the outcome is uncertain.',
       inputSchema: {
+        title: z.string().trim().min(1).max(160).describe('A concise, descriptive title for the idea'),
         originalText: z.string().min(1).max(4000).describe('The original wording to save'),
         requestId: id.describe('A fresh UUID for this capture, reused on an identical retry'),
       },
