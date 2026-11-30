@@ -98,9 +98,9 @@ describe('Ideas UI', () => {
     expect(await screen.findByRole('textbox', { name: 'Task title' })).toHaveValue('Sketch it');
     expect(ideaApi.commit).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Commit and create task' }));
-    expect(await screen.findByRole('link', { name: 'View tasks' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'View task' })).toHaveAttribute(
       'href',
-      '/tasks'
+      '/tasks/task-1'
     );
     expect(ideaApi.commit).toHaveBeenCalledWith(idea.id, {
       title: 'Sketch it',
@@ -147,7 +147,7 @@ describe('Ideas UI', () => {
     expect(title).toHaveValue('My task title');
     expect(date).toHaveValue('2026-12-04');
     fireEvent.click(screen.getByRole('button', { name: 'Commit and create task' }));
-    expect(await screen.findByRole('link', { name: 'View tasks' })).toBeVisible();
+    expect(await screen.findByRole('link', { name: 'View task' })).toBeVisible();
     expect(ideaApi.commit).toHaveBeenLastCalledWith(idea.id, {
       title: 'My task title',
       goalId: null,

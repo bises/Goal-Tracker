@@ -232,6 +232,11 @@ export const api = {
 export type { PaginatedActivitiesResponse, PaginatedTasksResponse };
 
 export const taskApi = {
+  getTask: async (id: string): Promise<Task> => {
+    const res = await authenticatedFetch(`${API_URL}/tasks/${encodeURIComponent(id)}`);
+    return handleResponse<Task>(res);
+  },
+
   fetchTasks: async (params?: {
     status?: 'pending' | 'completed';
     page?: number;
