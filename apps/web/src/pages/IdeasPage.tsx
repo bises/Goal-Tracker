@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, ideaApi } from '../api';
 import { Button } from '../components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { useGoalContext } from '../contexts/GoalContext';
 import { useTaskContext } from '../contexts/TaskContext';
 import type { Idea, IdeaDetail, IdeaStatus, ReviewStatus } from '../ideaTypes';
@@ -51,13 +52,13 @@ export function IdeasPage() {
   const [saveError, setSaveError] = useState('');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<IdeaStatus | ''>('INBOX');
+  const [status, setStatus] = useState<IdeaStatus | 'UNCOMMITTED' | ''>('UNCOMMITTED');
+  const [captureOpen, setCaptureOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState<{ ideas: Idea[]; hasMore: boolean }>();
   const [listError, setListError] = useState('');
   const request = useRequestId();
-  const choseStatus = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -88,6 +89,11 @@ export function IdeasPage() {
       setTitle('');
       setDraft('');
       request.clear();
+      setCaptureOpen(false);
+      setQuery('');
+      setSearch('');
+      setStatus('UNCOMMITTED');
+      setPage(1);
       setReload((value) => value + 1);
     } catch (error) {
       setSaveError(message(error));
@@ -98,8 +104,17 @@ export function IdeasPage() {
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 pt-6 pb-20">
-      <h1 className="text-3xl font-bold font-display text-[var(--deep-charcoal)]">Ideas</h1>
-      <form className={panel} onSubmit={capture}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold font-display text-[var(--deep-charcoal)]">Ideas</h1>
+        <Button type="button" className="min-h-11 rounded-2xl px-5" onClick={() => setCaptureOpen(true)}>Log new idea</Button>
+      </div>
+      <div role="status">
+        {saved && <>Idea saved. <Link className={link} to={`/ideas/${saved.id}`}>Open idea</Link></>}
+      </div>
+      <Dialog open={captureOpen} onOpenChange={(open) => { if (!saving) setCaptureOpen(open); }}>
+      <DialogContent className="w-[calc(100vw-2rem)] max-h-[90dvh] overflow-y-auto bg-white text-[var(--deep-charcoal)]">
+      <DialogHeader><DialogTitle className="text-[var(--deep-charcoal)]">Log new idea</DialogTitle></DialogHeader>
+      <form className="space-y-4" onSubmit={capture}>
         <label className="block font-semibold" htmlFor="idea-title">
           Title
         </label>
@@ -137,16 +152,6 @@ export function IdeasPage() {
           >
             {saving ? 'Saving…' : 'Save idea'}
           </Button>
-          <div role="status">
-            {saved && (
-              <>
-                Idea saved.{' '}
-                <Link className={link} to={`/ideas/${saved.id}`}>
-                  Open idea
-                </Link>
-              </>
-            )}
-          </div>
         </div>
         {saveError && (
           <p role="alert" className="text-destructive">
@@ -154,6 +159,8 @@ export function IdeasPage() {
           </p>
         )}
       </form>
+      </DialogContent>
+      </Dialog>
       <section className={panel} aria-labelledby="backlog-title">
         <h2 id="backlog-title" className="text-xl font-semibold">
           Backlog
@@ -163,7 +170,6 @@ export function IdeasPage() {
           onSubmit={(event) => {
             event.preventDefault();
             setQuery(search.trim());
-            if (search.trim() && !choseStatus.current) setStatus('');
             setPage(1);
           }}
         >
@@ -185,12 +191,12 @@ export function IdeasPage() {
               className={field}
               value={status}
               onChange={(event) => {
-                choseStatus.current = true;
-                setStatus(event.target.value as IdeaStatus | '');
+                setStatus(event.target.value as IdeaStatus | 'UNCOMMITTED' | '');
                 setPage(1);
               }}
             >
               <option value="">All statuses</option>
+              <option value="UNCOMMITTED">Uncommitted</option>
               {Object.entries(statuses).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}

@@ -57,6 +57,7 @@ describe('Ideas UI', () => {
         <IdeasPage />
       </MemoryRouter>
     );
+    fireEvent.click(screen.getByRole('button', { name: 'Log new idea' }));
     const titleInput = screen.getByRole('textbox', { name: 'Title' });
     const textbox = screen.getByRole('textbox', { name: 'What’s your idea?' });
     const save = screen.getByRole('button', { name: 'Save idea' });
@@ -154,6 +155,21 @@ describe('Ideas UI', () => {
       scheduledDate: '2026-12-04',
       revision: 4,
     });
+  });
+
+  it('opens capture on request and pages through uncommitted ideas', async () => {
+    vi.mocked(ideaApi.list).mockImplementation(async (_query, _status, page) =>
+      page === 1 ? { ideas: [idea], hasMore: true } : { ideas: [{ ...idea, id: 'second', title: 'Another idea' }], hasMore: false }
+    );
+    render(<MemoryRouter><IdeasPage /></MemoryRouter>);
+    expect(await screen.findByText('A quick idea')).toBeVisible();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(ideaApi.list).toHaveBeenCalledWith('', 'UNCOMMITTED', 1);
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Another idea')).toBeVisible();
+    expect(ideaApi.list).toHaveBeenLastCalledWith('', 'UNCOMMITTED', 2);
+    fireEvent.click(screen.getByRole('button', { name: 'Log new idea' }));
+    expect(screen.getByRole('dialog')).toBeVisible();
   });
 
   it('preserves a deliberately selected status when searching', async () => {

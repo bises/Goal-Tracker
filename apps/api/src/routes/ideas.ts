@@ -242,7 +242,7 @@ router.get(
           .max(200)
           .refine((value) => !value.includes('\0'))
           .optional(),
-        status: z.enum(statuses).optional(),
+        status: z.enum([...statuses, 'UNCOMMITTED']).optional(),
         page,
       })
       .parse(req.query);
@@ -251,7 +251,9 @@ router.get(
     const ideas = await prisma.idea.findMany({
       where: {
         userId,
-        status: query.status,
+        status: query.status === 'UNCOMMITTED'
+          ? { in: ['INBOX', 'LATER'] }
+          : query.status,
         OR: term
           ? [{ title: contains }, { originalText: contains }, { project: contains }]
           : undefined,

@@ -96,6 +96,27 @@ integration('Ideas with PostgreSQL', () => {
     await request(app).get('/api/ideas').expect(401);
   });
 
+  it('paginates uncommitted ideas before excluding dropped and committed records', async () => {
+    const user = await prisma.user.findUniqueOrThrow({ where: { sub: owner } });
+    const ids = await Promise.all(Array.from({ length: 26 }, (_, index) =>
+      prisma.idea.create({ data: {
+        userId: user.id, requestId: randomUUID(), title: `Pagination ${index}`,
+        originalText: 'Pagination fixture', source: 'WEB', status: index % 2 ? 'LATER' : 'INBOX',
+      } })
+    ));
+    await prisma.idea.createMany({ data: [
+      { userId: user.id, requestId: randomUUID(), title: 'Pagination dropped', originalText: 'Pagination fixture', source: 'WEB', status: 'DROPPED' },
+      { userId: user.id, requestId: randomUUID(), title: 'Pagination committed', originalText: 'Pagination fixture', source: 'WEB', status: 'COMMITTED' },
+    ] });
+    const first = await authenticated(request(app).get('/api/ideas').query({ q: 'Pagination fixture', status: 'UNCOMMITTED', page: 1 })).expect(200);
+    const second = await authenticated(request(app).get('/api/ideas').query({ q: 'Pagination fixture', status: 'UNCOMMITTED', page: 2 })).expect(200);
+    expect(first.body.ideas).toHaveLength(25);
+    expect(first.body.hasMore).toBe(true);
+    expect(second.body.ideas).toHaveLength(1);
+    expect(second.body.hasMore).toBe(false);
+    expect(new Set([...first.body.ideas, ...second.body.ideas].map((item: { id: string }) => item.id))).toEqual(new Set(ids.map((item) => item.id)));
+  });
+
   it('preserves concurrent append history and leaves revisions and next step untouched on replay', async () => {
     const { body: idea } = await capture('Pick up across sessions').expect(201);
     const path = `/api/ideas/${idea.id}`;
