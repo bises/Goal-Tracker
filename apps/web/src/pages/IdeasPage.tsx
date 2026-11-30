@@ -631,8 +631,8 @@ function IdeaWorkspace({ initialIdea }: { initialIdea: IdeaDetail }) {
           {idea.committedTask ? (
             <>
               <p className="break-words">{idea.committedTask.title}</p>
-              <Link className={link} to="/tasks">
-                View tasks
+              <Link className={link} to={`/tasks/${encodeURIComponent(idea.committedTaskId!)}`}>
+                View task
               </Link>
             </>
           ) : (

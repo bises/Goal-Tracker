@@ -14,6 +14,7 @@ import { GoalsPage } from './pages/GoalsPage';
 import { IdeaDetailPage, IdeasPage } from './pages/IdeasPage';
 import { PlannerPage } from './pages/PlannerPage';
 import { TasksPage } from './pages/TasksPage';
+import { TaskDetailsPage } from './pages/TaskDetailsPage';
 
 function App() {
   const { isAuthenticated, getAccessTokenSilently, loginWithRedirect } = useAuth0();
@@ -93,6 +94,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <TasksPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/tasks/:taskId"
+            element={
+              <ProtectedRoute>
+                <TaskDetailsPage />
               </ProtectedRoute>
             }
           />

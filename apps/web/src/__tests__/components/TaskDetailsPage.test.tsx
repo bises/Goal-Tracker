@@ -1,0 +1,40 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { taskApi } from '../../api';
+import { TaskDetailsPage } from '../../pages/TaskDetailsPage';
+
+vi.mock('../../api', () => ({ taskApi: { getTask: vi.fn() } }));
+vi.mock('../../contexts/GoalContext', () => ({
+  useGoalContext: () => ({ goals: [], fetchGoals: vi.fn(), refreshGoals: vi.fn() }),
+}));
+vi.mock('../../components/TaskCard', () => ({
+  TaskCard: ({ task }: { task: { title: string } }) => <div>{task.title}</div>,
+}));
+vi.mock('../../components/TaskEditSheet', () => ({
+  TaskEditSheet: ({ task, isOpen }: { task: { title: string }; isOpen: boolean }) =>
+    isOpen ? <div role="dialog">Editing {task.title}</div> : null,
+}));
+
+describe('Task details link', () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(cleanup);
+
+  it('opens the specific task independently of task list filters', async () => {
+    vi.mocked(taskApi.getTask).mockResolvedValue({ id: 'task-42', title: 'Finished task', isCompleted: true } as never);
+    render(<MemoryRouter initialEntries={['/tasks/task-42']}><Routes>
+      <Route path="/tasks/:taskId" element={<TaskDetailsPage />} />
+    </Routes></MemoryRouter>);
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Editing Finished task');
+    expect(taskApi.getTask).toHaveBeenCalledWith('task-42');
+  });
+
+  it('shows an error when the task is unavailable', async () => {
+    vi.mocked(taskApi.getTask).mockRejectedValue(new Error('Task not found'));
+    render(<MemoryRouter initialEntries={['/tasks/missing']}><Routes>
+      <Route path="/tasks/:taskId" element={<TaskDetailsPage />} />
+    </Routes></MemoryRouter>);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Task not found');
+    expect(screen.getByRole('link', { name: 'Back to tasks' })).toHaveAttribute('href', '/tasks');
+  });
+});
