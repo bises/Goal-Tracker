@@ -48,7 +48,7 @@ describe('Ideas UI', () => {
   });
   afterEach(cleanup);
 
-  it('keeps the one-field draft and reuses its request ID after a lost response', async () => {
+  it('keeps the capture draft and reuses its request ID after a lost response', async () => {
     vi.mocked(ideaApi.capture)
       .mockRejectedValueOnce(new Error('Connection dropped'))
       .mockResolvedValueOnce(idea);
@@ -57,11 +57,14 @@ describe('Ideas UI', () => {
         <IdeasPage />
       </MemoryRouter>
     );
+    const titleInput = screen.getByRole('textbox', { name: 'Title' });
     const textbox = screen.getByRole('textbox', { name: 'What’s your idea?' });
     const save = screen.getByRole('button', { name: 'Save idea' });
+    fireEvent.change(titleInput, { target: { value: idea.title } });
     fireEvent.change(textbox, { target: { value: idea.originalText } });
     fireEvent.click(save);
     expect(await screen.findByRole('alert')).toHaveTextContent('Connection dropped');
+    expect(titleInput).toHaveValue(idea.title);
     expect(textbox).toHaveValue(idea.originalText);
     fireEvent.click(save);
     expect(await screen.findByRole('link', { name: 'Open idea' })).toHaveAttribute(
@@ -71,6 +74,7 @@ describe('Ideas UI', () => {
     const calls = vi.mocked(ideaApi.capture).mock.calls;
     expect(calls).toHaveLength(2);
     expect(calls[0]).toEqual(calls[1]);
+    expect(titleInput).toHaveValue('');
     expect(textbox).toHaveValue('');
   });
 
@@ -94,9 +98,9 @@ describe('Ideas UI', () => {
     expect(await screen.findByRole('textbox', { name: 'Task title' })).toHaveValue('Sketch it');
     expect(ideaApi.commit).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Commit and create task' }));
-    expect(await screen.findByRole('link', { name: 'View tasks' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'View task' })).toHaveAttribute(
       'href',
-      '/tasks'
+      '/tasks/task-1'
     );
     expect(ideaApi.commit).toHaveBeenCalledWith(idea.id, {
       title: 'Sketch it',
@@ -143,7 +147,7 @@ describe('Ideas UI', () => {
     expect(title).toHaveValue('My task title');
     expect(date).toHaveValue('2026-12-04');
     fireEvent.click(screen.getByRole('button', { name: 'Commit and create task' }));
-    expect(await screen.findByRole('link', { name: 'View tasks' })).toBeVisible();
+    expect(await screen.findByRole('link', { name: 'View task' })).toBeVisible();
     expect(ideaApi.commit).toHaveBeenLastCalledWith(idea.id, {
       title: 'My task title',
       goalId: null,

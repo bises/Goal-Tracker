@@ -7,10 +7,19 @@ on:
       - 'apps/api/**'
       - 'packages/shared/**'
       - 'pnpm-lock.yaml'
-      - '.github/workflows/deploy-api.yml'
       - '.github/scripts/deploy-api.sh'
       - '.dockerignore'
   workflow_dispatch:
+    inputs:
+      api_image_tag:
+        description: 'Optional 40-character commit SHA of an existing API image'
+        type: string
+        default: ''
+  workflow_call:
+    inputs:
+      api_image_tag:
+        type: string
+        default: ''
 
 concurrency:
   group: deploy-api
@@ -21,6 +30,7 @@ env:
 
 jobs:
   test:
+    if: inputs.api_image_tag == ''
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://test:test@localhost:5432/test
@@ -81,7 +91,12 @@ jobs:
 
   deploy:
     needs: build-and-push
+    if: ${{ !cancelled() && (needs.build-and-push.result == 'success' || (inputs.api_image_tag != '' && needs.build-and-push.result == 'skipped')) }}
     runs-on: ubuntu-latest
+    env:
+      AUTH0_WEB_CLIENT_ID: ${{ vars.AUTH0_WEB_CLIENT_ID }}
+      AUTH0_MOBILE_CLIENT_ID: ${{ vars.AUTH0_MOBILE_CLIENT_ID }}
+      API_IMAGE: ${{ inputs.api_image_tag && format('ghcr.io/{0}/goal-tracker-api:{1}', github.repository_owner, inputs.api_image_tag) || format('ghcr.io/{0}/goal-tracker-api@{1}', github.repository_owner, needs.build-and-push.outputs.api-digest) }}
     steps:
       - uses: actions/checkout@v4
 
@@ -94,12 +109,10 @@ jobs:
 
       - name: Deploy API to server
         uses: appleboy/ssh-action@2ead5e36573f08b82fbfce1504f1a4b05a647c6f # v1.2.2
-        env:
-          API_IMAGE: ghcr.io/${{ github.repository_owner }}/goal-tracker-api@${{ needs.build-and-push.outputs.api-digest }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: AUTH0_WEB_CLIENT_ID,AUTH0_MOBILE_CLIENT_ID,API_IMAGE
           command_timeout: 60m
-          envs: API_IMAGE
           script_path: .github/scripts/deploy-api.sh

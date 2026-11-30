@@ -93,8 +93,8 @@ async function ideaRequest<T>(path: string, method = 'GET', body?: object): Prom
 }
 
 export const ideaApi = {
-  capture: (originalText: string, requestId: string) =>
-    ideaRequest<Idea>('', 'POST', { originalText, requestId }),
+  capture: (title: string, originalText: string, requestId: string) =>
+    ideaRequest<Idea>('', 'POST', { title, originalText, requestId }),
   list: (q: string, status: IdeaStatus | '', page: number) => {
     const query = new URLSearchParams({ q, page: String(page) });
     if (status) query.set('status', status);
@@ -232,6 +232,11 @@ export const api = {
 export type { PaginatedActivitiesResponse, PaginatedTasksResponse };
 
 export const taskApi = {
+  getTask: async (id: string): Promise<Task> => {
+    const res = await authenticatedFetch(`${API_URL}/tasks/${encodeURIComponent(id)}`);
+    return handleResponse<Task>(res);
+  },
+
   fetchTasks: async (params?: {
     status?: 'pending' | 'completed';
     page?: number;

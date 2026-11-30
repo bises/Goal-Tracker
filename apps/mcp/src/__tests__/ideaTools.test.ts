@@ -41,7 +41,11 @@ describe('Idea MCP tools', () => {
       'get_idea',
       'search_ideas',
     ]);
-    const input = { originalText: '  A cross-session idea  ', requestId: randomUUID() };
+    const input = {
+      title: 'A cross-session idea',
+      originalText: '  A cross-session idea  ',
+      requestId: randomUUID(),
+    };
     post.mockResolvedValueOnce({ id, title: 'A cross-session idea' });
     const saved = await client.callTool({ name: 'capture_idea', arguments: input });
     expect(post).toHaveBeenCalledWith('/api/ideas', input);
@@ -75,11 +79,20 @@ describe('Idea MCP tools', () => {
     expect(post).toHaveBeenLastCalledWith(`/api/ideas/${id}/updates`, update);
   });
 
+  it('requires title on capture_idea and rejects missing title', async () => {
+    const invalid = await client.callTool({
+      name: 'capture_idea',
+      arguments: { originalText: 'Missing title', requestId: randomUUID() },
+    });
+    expect(invalid.isError).toBe(true);
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it('allows reads while blocking writes without the existing opt-in', async () => {
     delete process.env.GOAL_TRACKER_ALLOW_WRITES;
     const denied = await client.callTool({
       name: 'capture_idea',
-      arguments: { originalText: 'Do not save', requestId: randomUUID() },
+      arguments: { title: 'Do not save', originalText: 'Do not save', requestId: randomUUID() },
     });
     expect(denied.isError).toBe(true);
     expect(post).not.toHaveBeenCalled();

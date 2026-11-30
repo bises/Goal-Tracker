@@ -147,7 +147,7 @@ jobs:
         env:
           API_IMAGE: goal-tracker-api:pr-${{ github.event.pull_request.number }}
         run: |
-          bash -n .github/scripts/deploy-api.sh
+          sh -n .github/scripts/deploy-api.sh
           trap 'docker rm -f goal-tracker-smoke-api goal-tracker-smoke-db || true; docker network rm goal-tracker-smoke || true' EXIT
           docker network create goal-tracker-smoke
           docker run -d --name goal-tracker-smoke-db --network goal-tracker-smoke \

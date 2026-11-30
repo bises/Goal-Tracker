@@ -41,6 +41,7 @@ const captureInput = z
       .string()
       .max(4000)
       .refine((value) => value.trim() && !value.includes('\0'), 'Enter an idea'),
+    title: text(160),
     requestId: uuid,
   })
   .strict();
@@ -201,18 +202,14 @@ router.post(
   '/',
   requireScope(['write:ideas']),
   handle(async (req, res, userId) => {
-    const { originalText, requestId } = captureInput.parse(req.body);
+    const { originalText, title, requestId } = captureInput.parse(req.body);
     try {
       const idea = await prisma.idea.create({
         data: {
           userId,
           requestId,
           originalText,
-          title: originalText
-            .trim()
-            .replace(/\s+/g, ' ')
-            .slice(0, 160)
-            .replace(/[\uD800-\uDBFF]$/, ''),
+          title,
           source: isWebClient(req) ? 'WEB' : 'AGENT',
         },
         select: ideaFields,
@@ -225,8 +222,9 @@ router.post(
         select: ideaFields,
       });
       if (!existing) throw error;
-      if (existing.originalText !== originalText)
+      if (existing.originalText !== originalText || existing.title !== title) {
         throw new IdeaError(409, 'Request ID was already used');
+      }
       return res.json(existing);
     }
   })

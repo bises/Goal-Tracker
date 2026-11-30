@@ -15,9 +15,10 @@ const statuses: Record<IdeaStatus, string> = {
 };
 const reviewStatuses: ReviewStatus[] = ['INBOX', 'LATER', 'DROPPED'];
 const field =
-  'block min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-const panel = 'min-w-0 space-y-4 rounded-xl border bg-card p-4 text-card-foreground sm:p-5';
-const link = 'font-medium text-primary underline underline-offset-4';
+  'block min-h-11 w-full rounded-2xl border-2 border-[rgba(255,140,66,0.15)] bg-white/80 px-4 py-2.5 text-base text-[var(--deep-charcoal)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--energizing-orange)]';
+const panel =
+  'min-w-0 space-y-4 rounded-2xl border-2 border-[rgba(255,140,66,0.15)] bg-white/80 p-5 text-[var(--deep-charcoal)] shadow-sm';
+const link = 'font-medium text-[var(--energizing-orange)] underline underline-offset-4';
 
 function message(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Try again.';
@@ -43,6 +44,7 @@ function useRequestId() {
 }
 
 export function IdeasPage() {
+  const [title, setTitle] = useState('');
   const [draft, setDraft] = useState('');
   const [saved, setSaved] = useState<Idea | null>(null);
   const [saving, setSaving] = useState(false);
@@ -76,12 +78,14 @@ export function IdeasPage() {
 
   async function capture(event: FormEvent) {
     event.preventDefault();
-    if (saving || !draft.trim()) return;
+    if (saving || !title.trim() || !draft.trim()) return;
     setSaving(true);
     setSaved(null);
     setSaveError('');
     try {
-      setSaved(await ideaApi.capture(draft, request.forBody(draft)));
+      const requestId = request.forBody(`${title}\0${draft}`);
+      setSaved(await ideaApi.capture(title, draft, requestId));
+      setTitle('');
       setDraft('');
       request.clear();
       setReload((value) => value + 1);
@@ -93,9 +97,22 @@ export function IdeasPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-5">
-      <h1 className="text-3xl font-bold tracking-tight">Ideas</h1>
+    <main className="mx-auto max-w-4xl space-y-6 pt-6 pb-20">
+      <h1 className="text-3xl font-bold font-display text-[var(--deep-charcoal)]">Ideas</h1>
       <form className={panel} onSubmit={capture}>
+        <label className="block font-semibold" htmlFor="idea-title">
+          Title
+        </label>
+        <input
+          id="idea-title"
+          type="text"
+          className={field}
+          maxLength={160}
+          required
+          value={title}
+          disabled={saving}
+          onChange={(event) => setTitle(event.target.value)}
+        />
         <label className="block font-semibold" htmlFor="idea-capture">
           What’s your idea?
         </label>
@@ -110,7 +127,14 @@ export function IdeasPage() {
           onChange={(event) => setDraft(event.target.value)}
         />
         <div className="flex flex-wrap items-center gap-3">
-          <Button className="min-h-11" disabled={saving || !draft.trim()}>
+          <Button
+            className="min-h-11 rounded-2xl px-5 font-semibold text-white"
+            style={{
+              background: 'var(--gradient-primary)',
+              boxShadow: '0 4px 16px rgba(255, 140, 66, 0.3)',
+            }}
+            disabled={saving || !title.trim() || !draft.trim()}
+          >
             {saving ? 'Saving…' : 'Save idea'}
           </Button>
           <div role="status">
@@ -251,7 +275,7 @@ export function IdeaDetailPage() {
   }, [id, reload]);
 
   return (
-    <main className="mx-auto max-w-3xl space-y-5">
+    <main className="mx-auto max-w-4xl space-y-6 pt-6 pb-20">
       <Link className={link} to="/ideas">
         Back to ideas
       </Link>
@@ -404,7 +428,9 @@ function IdeaWorkspace({ initialIdea }: { initialIdea: IdeaDetail }) {
   return (
     <>
       <div className="space-y-2">
-        <h1 className="break-words text-3xl font-bold tracking-tight">{idea.title}</h1>
+        <h1 className="break-words text-3xl font-bold font-display text-[var(--deep-charcoal)]">
+          {idea.title}
+        </h1>
         <p className="break-words text-muted-foreground">
           {statuses[idea.status]}
           {idea.project && ` · ${idea.project}`}
@@ -605,8 +631,8 @@ function IdeaWorkspace({ initialIdea }: { initialIdea: IdeaDetail }) {
           {idea.committedTask ? (
             <>
               <p className="break-words">{idea.committedTask.title}</p>
-              <Link className={link} to="/tasks">
-                View tasks
+              <Link className={link} to={`/tasks/${encodeURIComponent(idea.committedTaskId!)}`}>
+                View task
               </Link>
             </>
           ) : (
