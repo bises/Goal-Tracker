@@ -119,6 +119,14 @@ interface TaskEditSheetProps {
   availableGoals?: Goal[];
 }
 
+// Task list responses can contain only the nested goal, while detail and calendar
+// responses also include goalId on the join record.
+const getLinkedGoalIds = (task: Task): string[] =>
+  task.goalTasks?.flatMap((link) => {
+    const id = link.goalId || link.goal?.id;
+    return id ? [id] : [];
+  }) || [];
+
 export const TaskEditSheet = ({
   isOpen,
   onClose,
@@ -177,7 +185,7 @@ export const TaskEditSheet = ({
       setEstimatedCompletionDate(
         task.estimatedCompletionDate ? task.estimatedCompletionDate.split('T')[0] : ''
       );
-      setSelectedGoalIds(task.goalTasks?.map((gt) => gt.goalId) || []);
+      setSelectedGoalIds(getLinkedGoalIds(task));
       // Edit mode always shows full form
       setShowMoreOptions(true);
     } else {
@@ -241,7 +249,7 @@ export const TaskEditSheet = ({
         await taskApi.updateTask(task.id, taskData);
 
         // Handle goal linking changes
-        const currentGoalIds = task.goalTasks?.map((gt) => gt.goalId) || [];
+        const currentGoalIds = getLinkedGoalIds(task);
         const goalsToAdd = selectedGoalIds.filter((id) => !currentGoalIds.includes(id));
         const goalsToRemove = currentGoalIds.filter((id) => !selectedGoalIds.includes(id));
 
