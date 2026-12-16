@@ -12,6 +12,7 @@ import { AchievementDashboardPage } from './pages/AchievementDashboardPage';
 import { GoalDetailsPage } from './pages/GoalDetailsPage';
 import { GoalsPage } from './pages/GoalsPage';
 import { IdeaDetailPage, IdeasPage } from './pages/IdeasPage';
+import { ProjectsPage } from './pages/ProjectsPage';
 import { PlannerPage } from './pages/PlannerPage';
 import { TasksPage } from './pages/TasksPage';
 import { TaskDetailsPage } from './pages/TaskDetailsPage';
@@ -105,6 +106,7 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/projects/:id?" element={<ProtectedRoute><ProjectsPage /></ProtectedRoute>} />
           <Route
             path="/ideas"
             element={

@@ -379,3 +379,14 @@ export const calendarApi = {
     return handleResponse<Goal[]>(res);
   },
 };
+
+export async function projectRequest<T>(path: string, method = 'GET', body?: object): Promise<T> {
+  const response = await authenticatedFetch(API_URL + '/projects' + path, {
+    method, body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new Error(error?.message || error?.error || 'Project request failed');
+  }
+  return response.json();
+}

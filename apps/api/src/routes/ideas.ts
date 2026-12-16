@@ -1,3 +1,4 @@
+import { requireWebClient, isWebClient } from '../middleware/webClient';
 import { parseDateOnly } from '@goal-tracker/shared';
 import { Prisma } from '@prisma/client';
 import { Request, Response, Router } from 'express';
@@ -123,20 +124,6 @@ class IdeaError extends Error {
 
 function isPrismaError(error: unknown, code: string) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
-}
-
-function isWebClient(req: Request) {
-  const web = (process.env.AUTH0_WEB_CLIENT_ID || process.env.VITE_AUTH0_CLIENT_ID)?.trim();
-  const payload = req.auth?.payload;
-  return Boolean(web && (payload?.azp || payload?.client_id) === web);
-}
-
-function requireWebClient(req: Request, res: Response, next: () => void) {
-  if (!isWebClient(req)) {
-    res.status(403).json({ error: 'Use the Goal Tracker web app for this action' });
-    return;
-  }
-  next();
 }
 
 function handle(handler: (req: Request, res: Response, userId: number) => Promise<unknown>) {

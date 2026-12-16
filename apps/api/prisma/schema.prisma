@@ -16,10 +16,26 @@ model User {
   updatedAt DateTime @updatedAt
   goals     Goal[]
   tasks     Task[]
+  projects  Project[]
   ideas     Idea[]
 
   @@index([sub])
   @@index([email])
+}
+
+model Project {
+  id          String   @id @default(uuid())
+  userId      Int
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  owner       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ideas       Idea[]
+  goals       Goal[]
+  tasks       Task[]
+
+  @@unique([userId, name])
 }
 
 model Goal {
@@ -44,11 +60,15 @@ model Goal {
   userId           Int
   parent           Goal?          @relation("GoalHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
   children         Goal[]         @relation("GoalHierarchy")
+  projectId       String?
+  linkedProject   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
   user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   goalTasks        GoalTask[]
   progress         Progress[]
   proposedIdeas    Idea[]
 
+  @@index([userId, projectId])
   @@index([userId])
   @@index([parentId, isMarkedComplete])
 }
@@ -75,8 +95,12 @@ model Task {
   parentTask                Task?         @relation("TaskHierarchy", fields: [parentTaskId], references: [id], onDelete: Cascade)
   subTasks                  Task[]        @relation("TaskHierarchy")
   committedIdea             Idea?
+  projectId       String?
+  linkedProject   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
   user                      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId, projectId])
   @@index([userId])
   @@index([scheduledDate, isCompleted])
   @@index([isCompleted])
@@ -97,11 +121,15 @@ model Idea {
   source          IdeaSource
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
+  projectId       String?
+  linkedProject   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
   user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   proposedGoal    Goal?        @relation(fields: [proposedGoalId], references: [id], onDelete: SetNull)
   committedTask   Task?        @relation(fields: [committedTaskId], references: [id], onDelete: SetNull)
   updates         IdeaUpdate[]
 
+  @@index([userId, projectId])
   @@unique([userId, requestId])
   @@index([userId, updatedAt, id])
   @@index([proposedGoalId])

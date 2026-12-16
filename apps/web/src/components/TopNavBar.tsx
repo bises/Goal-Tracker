@@ -50,6 +50,7 @@ export const TopNavBar = () => {
 
           {/* Right Side - User Section */}
           <div className="flex items-center gap-2">
+            <NavLink to="/projects" className="px-2 py-3 text-sm font-semibold">Projects</NavLink>
             <NavLink
               to="/ideas"
               className={({ isActive }) =>
