@@ -28,6 +28,7 @@ it('opens a newly created project and links an existing task from its detail pag
       </Routes>
     </MemoryRouter>
   );
+  fireEvent.click(await screen.findByRole('button', { name: 'New project' }));
   fireEvent.change(await screen.findByLabelText('Project name'), {
     target: { value: 'Goal Tracker' },
   });
