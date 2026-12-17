@@ -5,6 +5,7 @@ import { TokenManager } from './auth/tokenManager';
 import { GoalTrackerApiClient } from './client/apiClient';
 import { registerGoalTools } from './tools/goals';
 import { registerIdeaTools } from './tools/ideas';
+import { registerProjectTools } from './tools/projects';
 import { registerTaskTools } from './tools/tasks';
 import { registerCalendarTools } from './tools/calendar';
 import { registerSystemTools } from './tools/system';
@@ -36,6 +37,7 @@ export function createMcpServer(config: ProfileConfig): {
 
   registerGoalTools(server, apiClient);
   registerIdeaTools(server, apiClient);
+  registerProjectTools(server, apiClient);
   registerTaskTools(server, apiClient);
   registerCalendarTools(server, apiClient);
   registerSystemTools(server, apiClient);
