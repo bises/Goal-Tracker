@@ -5,6 +5,7 @@ import { projectRequest } from '../../api';
 import { ProjectsPage } from '../../pages/ProjectsPage';
 
 vi.mock('../../api', () => ({ projectRequest: vi.fn() }));
+Element.prototype.scrollIntoView = vi.fn();
 afterEach(cleanup);
 
 it('opens a newly created project and links an existing task from its detail page', async () => {
@@ -34,8 +35,9 @@ it('opens a newly created project and links an existing task from its detail pag
   });
   fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
   const picker = await screen.findByLabelText('Choose from existing tasks');
-  fireEvent.change(picker, { target: { value: 't' } });
-  fireEvent.submit(picker.closest('form')!);
+  fireEvent.keyDown(picker, { key: 'ArrowDown' });
+  fireEvent.click(await screen.findByRole('option', { name: 'Check planner' }));
+  fireEvent.click(screen.getAllByRole('button', { name: 'Link' })[2]);
   expect(await screen.findByRole('link', { name: 'Check planner' })).toHaveAttribute(
     'href',
     '/tasks/t'
@@ -44,4 +46,23 @@ it('opens a newly created project and links an existing task from its detail pag
     previousProjectId: null,
     projectId: 'p',
   });
+});
+
+it('shows a load error without an empty state and recovers on reload', async () => {
+  vi.mocked(projectRequest).mockReset();
+  vi.mocked(projectRequest)
+    .mockRejectedValueOnce(new Error('Unable to load projects'))
+    .mockResolvedValueOnce([]);
+  render(
+    <MemoryRouter initialEntries={['/projects']}>
+      <Routes>
+        <Route path="/projects/:id?" element={<ProjectsPage />} />
+      </Routes>
+    </MemoryRouter>
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load projects');
+  expect(screen.queryByText('No projects yet.')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+  expect(await screen.findByText('No projects yet.')).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });

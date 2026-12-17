@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
+  AlertCircle,
   CheckSquare,
   ChevronRight,
   Folder,
@@ -20,6 +21,15 @@ import {
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { projectRequest } from '../api';
 import { Button } from '../components/ui/button';
+import { Alert, AlertDescription } from '../components/ui/alert';
+import { Spinner } from '../components/ui/spinner';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../components/ui/select';
 
 type Project = { id: string; name: string; description: string | null };
 type Item = { id: string; title: string; projectId: string | null };
@@ -46,7 +56,7 @@ function ProjectForm({
   return (
     <form onSubmit={submit} className="space-y-4">
       <label className="block space-y-1 text-sm font-semibold">
-        Project name
+        <span className="block">Project name</span>
         <input
           name="name"
           className={field}
@@ -56,7 +66,7 @@ function ProjectForm({
         />
       </label>
       <label className="block space-y-1 text-sm font-semibold">
-        Description
+        <span className="block">Description</span>
         <textarea
           name="description"
           className={field}
@@ -80,6 +90,11 @@ function ProjectScreen({ id }: { id?: string }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<Record<Kind, string>>({
+    ideas: '',
+    goals: '',
+    tasks: '',
+  });
   const [version, refresh] = useState(0);
   useEffect(() => {
     let active = true;
@@ -94,6 +109,7 @@ function ProjectScreen({ id }: { id?: string }) {
           setProjects(list);
           setDetail(project);
           setItems(options);
+          setError('');
         }
       })
       .catch((e) => {
@@ -134,6 +150,7 @@ function ProjectScreen({ id }: { id?: string }) {
         projectId,
         previousProjectId: item.projectId,
       });
+      setSelected((current) => ({ ...current, [kind]: '' }));
     });
   }
   return (
@@ -184,22 +201,29 @@ function ProjectScreen({ id }: { id?: string }) {
         )}
       </header>
       {error && !editing && (
-        <div role="alert">
-          {error}{' '}
-          <button
-            className="underline"
-            onClick={() => {
-              setError('');
-              refresh((v) => v + 1);
-            }}
-          >
-            Reload
-          </button>
-        </div>
+        <Alert variant="destructive" className="rounded-2xl border-2">
+          <AlertCircle className="h-5 w-5" />
+          <AlertDescription className="space-y-3">
+            <p>{error}</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setError('');
+                refresh((v) => v + 1);
+              }}
+            >
+              Reload
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
       {loading ? (
-        <p>Loading projects…</p>
-      ) : !id ? (
+        <SquircleCard className="p-8 text-center" role="status">
+          <Spinner className="mx-auto mb-4 h-12 w-12 text-[var(--energizing-orange)]" />
+          <p className="text-sm text-[var(--warm-gray)]">Loading projects…</p>
+        </SquircleCard>
+      ) : !id && !error ? (
         <>
           {projects.length === 0 && (
             <SquircleCard className="text-center text-[var(--warm-gray)]">
@@ -210,10 +234,10 @@ function ProjectScreen({ id }: { id?: string }) {
             {projects.map((p) => (
               <li key={p.id}>
                 <Link
-                  className="block rounded-[var(--radius-squircle-lg)] focus-visible:ring-2"
+                  className="block h-full rounded-[var(--radius-squircle-lg)] focus-visible:ring-2"
                   to={'/projects/' + p.id}
                 >
-                  <SquircleCard className="flex items-center gap-4">
+                  <SquircleCard className="flex h-full items-center gap-4">
                     <Folder aria-hidden className="shrink-0 text-[var(--energizing-orange)]" />
                     <div className="min-w-0 flex-1">
                       <span className="break-words font-display text-lg font-bold">{p.name}</span>
@@ -236,6 +260,7 @@ function ProjectScreen({ id }: { id?: string }) {
           <>
             {kinds.map((kind) => {
               const Icon = icons[kind];
+              const available = items[kind].filter((item) => item.projectId !== id);
               return (
                 <section aria-labelledby={'section-' + kind} key={kind}>
                   <SquircleCard className="space-y-3">
@@ -258,7 +283,7 @@ function ProjectScreen({ id }: { id?: string }) {
                       {detail[kind].map((item) => (
                         <li key={item.id} className="flex items-center justify-between gap-3">
                           <Link
-                            className="min-w-0 break-words py-3 font-medium hover:underline"
+                            className="min-w-0 break-words py-3 font-medium text-[var(--energizing-orange)] underline underline-offset-4"
                             to={'/' + kind + '/' + item.id}
                           >
                             {item.title}
@@ -279,34 +304,48 @@ function ProjectScreen({ id }: { id?: string }) {
                       className="flex items-center gap-2 border-t border-[var(--card-border)] pt-3"
                       onSubmit={(e) => {
                         e.preventDefault();
-                        const selected = new FormData(e.currentTarget).get('item');
-                        const item = items[kind].find((i) => i.id === selected);
+                        const item = items[kind].find((i) => i.id === selected[kind]);
                         if (item) assign(kind, item, detail.id);
                       }}
                     >
-                      <select
-                        required
-                        name="item"
-                        aria-label={'Choose from existing ' + kind}
-                        defaultValue=""
-                        className={field}
+                      <Select
+                        value={selected[kind]}
+                        onValueChange={(value) =>
+                          setSelected((current) => ({ ...current, [kind]: value }))
+                        }
+                        disabled={busy || available.length === 0}
                       >
-                        <option value="">Choose from existing {kind}</option>
-                        {items[kind]
-                          .filter((i) => i.projectId !== id)
-                          .map((i) => (
-                            <option key={i.id} value={i.id}>
+                        <SelectTrigger
+                          aria-label={'Choose from existing ' + kind}
+                          className="h-12 min-w-0 flex-1 rounded-xl border-2 border-[var(--card-border)] bg-white/80 px-4 text-base text-[var(--deep-charcoal)]"
+                        >
+                          <SelectValue
+                            placeholder={
+                              available.length
+                                ? 'Choose from existing ' + kind
+                                : 'No available ' + kind
+                            }
+                          />
+                        </SelectTrigger>
+                        <SelectContent className="w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-2rem)] rounded-xl border-[var(--card-border)] bg-white text-[var(--deep-charcoal)]">
+                          {available.map((i) => (
+                            <SelectItem
+                              key={i.id}
+                              value={i.id}
+                              className="min-h-11 rounded-lg text-sm focus:bg-[var(--light-peach)]"
+                            >
                               {i.title}
                               {i.projectId
                                 ? ' (move from ' +
                                   projects.find((p) => p.id === i.projectId)?.name +
                                   ')'
                                 : ''}
-                            </option>
+                            </SelectItem>
                           ))}
-                      </select>
+                        </SelectContent>
+                      </Select>
                       <Button
-                        disabled={busy}
+                        disabled={busy || !selected[kind]}
                         type="submit"
                         variant="outline"
                         className="min-h-11 rounded-2xl"
