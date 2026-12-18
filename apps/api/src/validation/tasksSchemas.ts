@@ -130,6 +130,8 @@ export const setTaskCompletionSchema = z.object({
   }),
 });
 
+export const setTaskInProgressSchema = z.object({ isInProgress: z.boolean() }).strict();
+
 export const linkGoalSchema = z.object({
   goalId: z
     .string({ required_error: 'goalId is required' })
@@ -160,7 +162,7 @@ export const scheduledDateParamSchema = z.object({
 
 export const listTasksQuerySchema = z
   .object({
-    status: z.enum(['completed', 'pending', 'all']).optional(),
+    status: z.enum(['completed', 'pending', 'in_progress', 'all']).optional(),
     page: z
       .string()
       .regex(/^\d+$/)

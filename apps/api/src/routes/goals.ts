@@ -829,6 +829,7 @@ router.get('/:id/tasks', requireScope(['read:goals']), async (req, res) => {
                 description: true,
                 size: true,
                 isCompleted: true,
+                isInProgress: true,
                 scheduledDate: true,
                 completedAt: true,
               },

@@ -110,6 +110,16 @@ beforeEach(() => {
 });
 
 describe('GET /api/tasks', () => {
+  it('filters explicitly started tasks and selects the state in paginated results', async () => {
+    (prisma.task.findMany as jest.Mock).mockResolvedValue([{ ...mockTask, isInProgress: true }]);
+    (prisma.task.count as jest.Mock).mockResolvedValue(1);
+    const response = await request(app).get('/api/tasks?status=in_progress&page=1&limit=10').expect(200);
+    expect(prisma.task.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ isCompleted: false, isInProgress: true }),
+      select: expect.objectContaining({ isInProgress: true }),
+    }));
+    expect(response.body.tasks[0].isInProgress).toBe(true);
+  });
   it('should return all tasks for authenticated user', async () => {
     (prisma.task.findMany as jest.Mock).mockResolvedValue([mockTask]);
     (prisma.task.count as jest.Mock).mockResolvedValue(1);

@@ -9,7 +9,7 @@ export function registerTaskTools(server: McpServer, apiClient: GoalTrackerApiCl
     'list_tasks',
     'List tasks filtered by date, month, completion status, or unscheduled state',
     {
-      status: z.enum(['completed', 'pending', 'all']).optional().default('all').describe('Filter by task completion state'),
+      status: z.enum(['completed', 'pending', 'in_progress', 'all']).optional().default('all').describe('Pending includes all unfinished tasks; in_progress selects tasks explicitly started'),
       goalId: z.string().uuid('Invalid goal ID format').optional().describe('Filter tasks linked to a specific goal UUID'),
       date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Must be YYYY-MM-DD').optional().describe('Filter by exact scheduled date (YYYY-MM-DD)'),
       month: z.string().regex(/^\d{4}-\d{2}$/, 'Must be YYYY-MM').optional().describe('Filter by month (YYYY-MM)'),
@@ -36,6 +36,8 @@ export function registerTaskTools(server: McpServer, apiClient: GoalTrackerApiCl
             allTasks = allTasks.filter((t: any) => t.isCompleted);
           } else if (status === 'pending') {
             allTasks = allTasks.filter((t: any) => !t.isCompleted);
+          } else if (status === 'in_progress') {
+            allTasks = allTasks.filter((t: any) => !t.isCompleted && t.isInProgress);
           }
 
           if (unscheduled === true) {
@@ -83,7 +85,7 @@ export function registerTaskTools(server: McpServer, apiClient: GoalTrackerApiCl
         }
 
         const rows = tasks.map((t: any) => {
-          const check = t.isCompleted ? '✓' : '○';
+          const check = t.isCompleted ? '✓' : t.isInProgress ? '▶' : '○';
           const title = sanitizeString(t.title);
           const sched = t.scheduledDate ? t.scheduledDate.substring(0, 10) : 'Unscheduled';
           const priority = t.priority || 'MEDIUM';
@@ -127,7 +129,7 @@ export function registerTaskTools(server: McpServer, apiClient: GoalTrackerApiCl
         const lines: string[] = [
           `## Task: ${sanitizeString(task.title)}`,
           `- **ID**: \`${task.id}\``,
-          `- **Status**: ${task.isCompleted ? 'Completed' : 'Pending'}`,
+          `- **Status**: ${task.isCompleted ? 'Completed' : task.isInProgress ? 'In progress' : 'Pending'}`,
           `- **Scheduled Date**: ${task.scheduledDate ? task.scheduledDate.substring(0, 10) : 'None'}`,
           `- **Scheduled Time**: ${task.scheduledTime || 'None'}`,
           `- **Priority**: ${task.priority || 'MEDIUM'}`,
@@ -242,6 +244,20 @@ export function registerTaskTools(server: McpServer, apiClient: GoalTrackerApiCl
       } catch (err: any) {
         return formatErrorResult(err, apiClient.getProfile());
       }
+    }
+  );
+
+  (server as any).tool(
+    'set_task_in_progress',
+    'Mark an unfinished task in progress or return it to pending. Completed tasks must first be reopened.',
+    { taskId: z.string().uuid(), isInProgress: z.boolean() },
+    async ({ taskId, isInProgress }: any) => {
+      const blocked = checkWritesAllowed(apiClient.getProfile());
+      if (blocked) return blocked;
+      try {
+        const task = await apiClient.post<any>(`/api/tasks/${taskId}/set-in-progress`, { isInProgress });
+        return formatSuccessResult(`Task "${sanitizeString(task.title)}" is now ${task.isInProgress ? 'In progress' : 'Pending'}.`);
+      } catch (error) { return formatErrorResult(error, apiClient.getProfile()); }
     }
   );
 

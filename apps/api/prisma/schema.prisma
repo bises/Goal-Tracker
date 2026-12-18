@@ -79,6 +79,7 @@ model Task {
   description               String?
   size                      Int           @default(1)
   isCompleted               Boolean       @default(false)
+  isInProgress              Boolean       @default(false)
   completedAt               DateTime?
   scheduledDate             DateTime?
   priority                  TaskPriority?

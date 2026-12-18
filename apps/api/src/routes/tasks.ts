@@ -10,6 +10,7 @@ import {
   createTaskSchema,
   updateTaskSchema,
   setTaskCompletionSchema,
+  setTaskInProgressSchema,
   linkGoalSchema,
   unlinkGoalSchema,
   scheduleTaskSchema,
@@ -203,6 +204,9 @@ router.get('/', requireScope(['read:tasks']), validateQuery(listTasksQuerySchema
       where.isCompleted = true;
     } else if (status === 'pending') {
       where.isCompleted = false;
+    } else if (status === 'in_progress') {
+      where.isCompleted = false;
+      where.isInProgress = true;
     }
 
     // Filter unscheduled tasks (no scheduledDate)
@@ -257,6 +261,7 @@ router.get('/', requireScope(['read:tasks']), validateQuery(listTasksQuerySchema
           description: true,
           size: true,
           isCompleted: true,
+          isInProgress: true,
           completedAt: true,
           scheduledDate: true,
           priority: true,
@@ -318,6 +323,7 @@ router.get('/', requireScope(['read:tasks']), validateQuery(listTasksQuerySchema
         description: true,
         size: true,
         isCompleted: true,
+        isInProgress: true,
         completedAt: true,
         scheduledDate: true,
         priority: true,
@@ -379,6 +385,7 @@ router.get('/:id', requireScope(['read:tasks']), validateParams(taskIdParamSchem
         description: true,
         size: true,
         isCompleted: true,
+        isInProgress: true,
         scheduledDate: true,
         customData: true,
         createdAt: true,
@@ -686,6 +693,22 @@ router.delete('/:id', requireScope(['write:tasks']), validateParams(taskIdParamS
   } catch (error) {
     next(error);
   }
+});
+
+// POST /api/tasks/:id/set-in-progress - independent of goal completion progress
+router.post('/:id/set-in-progress', requireScope(['write:tasks']), validateParams(taskIdParamSchema), validateBody(setTaskInProgressSchema), async (req, res, next) => {
+  try {
+    const user = await ensureUser(req);
+    const { isInProgress } = req.body;
+    const changed = await prisma.task.updateMany({
+      where: { id: req.params.id, userId: user.id, isCompleted: false },
+      data: { isInProgress },
+    });
+    const task = await prisma.task.findFirst({ where: { id: req.params.id, userId: user.id }, include: taskWithGoals });
+    if (!task) return res.status(404).json({ error: 'Task not found or access denied' });
+    if (!changed.count || task.isCompleted) return res.status(409).json({ error: 'Reopen the completed task before changing its progress state' });
+    return res.json(task);
+  } catch (error) { next(error); }
 });
 
 // POST /api/tasks/:id/set-completion - Idempotent completion state setter

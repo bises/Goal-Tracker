@@ -91,12 +91,15 @@ export const TaskCard = ({
   const [isLoading, setIsLoading] = useState(false);
   const [isToggling, setIsToggling] = useState(false);
   const [optimisticCompleted, setOptimisticCompleted] = useState(task?.isCompleted ?? false);
+  const [inProgress, setInProgress] = useState(task?.isInProgress ?? false);
 
   useEffect(() => {
     if (task) {
       setOptimisticCompleted(task.isCompleted);
     }
   }, [task?.isCompleted]);
+
+  useEffect(() => { setInProgress(task?.isInProgress ?? false); }, [task?.isInProgress]);
 
   if (!task) return null;
 
@@ -108,6 +111,19 @@ export const TaskCard = ({
 
   // ── Actions ────────────────────────────────────────────────
   const notify = () => onTaskUpdated?.();
+
+  const handleInProgress = async () => {
+    if (isBusy) return;
+    setIsLoading(true);
+    try {
+      const updated = await taskApi.setInProgress(task.id, !inProgress);
+      setInProgress(updated.isInProgress ?? false);
+      showToast(updated.isInProgress ? 'Task marked in progress' : 'Task marked pending', 'success');
+      notify();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to update task', 'error');
+    } finally { setIsLoading(false); }
+  };
 
   const handleToggle = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -122,6 +138,7 @@ export const TaskCard = ({
 
     try {
       await taskApi.toggleComplete(task.id);
+      if (next) setInProgress(false);
       showToast(
         next ? '✓ Task marked completed!' : '↺ Task marked incomplete',
         'success'
@@ -275,6 +292,7 @@ export const TaskCard = ({
               </div>
             )}
             <div className="flex items-center gap-2 mt-1 flex-wrap">
+              {!isCompleted && inProgress && <span className="text-xs px-2 py-0.5 rounded-full bg-orange-100 text-orange-800">In progress</span>}
               {isCompleted && task.completedAt ? (
                 <span
                   className="text-xs px-2 py-0.5 rounded-full"
@@ -305,6 +323,7 @@ export const TaskCard = ({
             <DropdownMenuTrigger asChild>
               <button
                 disabled={isBusy}
+                aria-label="Task actions"
                 className={`flex-shrink-0 flex items-center justify-center transition-all mr-2 ${
                   isBusy ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110'
                 }`}
@@ -324,6 +343,8 @@ export const TaskCard = ({
                 <Edit2 size={14} />
                 <span>Edit</span>
               </DropdownMenuItem>
+
+              {!isCompleted && <DropdownMenuItem onClick={handleInProgress} disabled={isBusy}>{inProgress ? 'Mark pending' : 'Mark in progress'}</DropdownMenuItem>}
 
               {!isCompleted && (
                 <DropdownMenuItem onClick={() => setIsRescheduleOpen(true)} disabled={isBusy}>
