@@ -5,7 +5,7 @@ import { requireAuth, requireScope, validateJWT } from '../middleware/auth';
 import { AppError } from '../middleware/errorHandler';
 import { prisma } from '../prisma';
 import { ensureUser, getUser } from '../services/userService';
-import { requireWebClient } from '../middleware/webClient';
+import { isWebClient } from '../middleware/webClient';
 
 const router = Router();
 const projectInput = z
@@ -40,13 +40,29 @@ function handle(
   };
 }
 
+// The existing web client retains access. Every other client must explicitly
+// hold the project permission; legacy-client scope bypass must not grant it.
+export const projectScope =
+  (scope: string): RequestHandler =>
+  (req, res, next) => {
+    if (isWebClient(req)) return next();
+    const scopes = String(req.auth?.payload?.scope || '').split(' ');
+    if (!scopes.includes(scope))
+      return res
+        .status(403)
+        .json({ error: 'Forbidden', message: `Missing required scope: ${scope}` });
+    next();
+  };
 router.use(
   validateJWT,
   requireAuth,
-  requireWebClient,
+  projectScope('read:projects'),
   requireScope(['read:ideas', 'read:goals', 'read:tasks'])
 );
-const write = requireScope(['write:ideas', 'write:goals', 'write:tasks']);
+const write = [
+  projectScope('write:projects'),
+  requireScope(['write:ideas', 'write:goals', 'write:tasks']),
+];
 
 router.get(
   '/',
@@ -124,6 +140,18 @@ router.put(
       if (projectId && !(await tx.project.findUnique({ where: { id: projectId, userId } }))) {
         throw new AppError('Project not found', 404);
       }
+      if (previousProjectId === projectId) {
+        const where = { id, userId, projectId };
+        const current =
+          kind === 'ideas'
+            ? await tx.idea.findFirst({ where, select: { id: true } })
+            : kind === 'goals'
+              ? await tx.goal.findFirst({ where, select: { id: true } })
+              : await tx.task.findFirst({ where, select: { id: true } });
+        if (!current)
+          throw new AppError('Item unavailable or its project changed. Refresh the project.', 409);
+        return;
+      }
       const where = { id, userId, projectId: previousProjectId };
       let changed;
       if (kind === 'ideas') {
@@ -136,8 +164,16 @@ router.put(
       } else {
         changed = await tx.task.updateMany({ where, data: { projectId } });
       }
-      if (!changed.count)
-        throw new AppError('Item unavailable or its project changed. Refresh the project.', 409);
+      if (!changed.count) {
+        const current =
+          kind === 'ideas'
+            ? await tx.idea.findFirst({ where: { id, userId }, select: { projectId: true } })
+            : kind === 'goals'
+              ? await tx.goal.findFirst({ where: { id, userId }, select: { projectId: true } })
+              : await tx.task.findFirst({ where: { id, userId }, select: { projectId: true } });
+        if (!current || current.projectId !== projectId)
+          throw new AppError('Item unavailable or its project changed. Refresh the project.', 409);
+      }
     });
     res.json({ projectId });
   })
