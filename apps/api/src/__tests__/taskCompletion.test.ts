@@ -63,6 +63,24 @@ describe('Task Completion API (Idempotent set-completion & legacy complete)', ()
     (ensureUser as jest.Mock).mockResolvedValue(mockUser);
   });
 
+  describe('POST /api/tasks/:id/set-in-progress', () => {
+    it('rejects invalid input and missing tasks', async () => {
+      await request(app).post('/api/tasks/task-1/set-in-progress').send({ isInProgress: 'yes' }).expect(400);
+      (prisma.task.updateMany as jest.Mock).mockResolvedValue({ count: 0 });
+      (prisma.task.findFirst as jest.Mock).mockResolvedValue(null);
+      await request(app).post('/api/tasks/task-1/set-in-progress').send({ isInProgress: true }).expect(404);
+      expect(prisma.task.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'task-1', userId: 1, isCompleted: false } }));
+    });
+    it('sets progress on unfinished tasks and rejects completed tasks', async () => {
+      (prisma.task.updateMany as jest.Mock).mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+      (prisma.task.findFirst as jest.Mock).mockResolvedValueOnce({ id: 'task-1', isCompleted: false, isInProgress: true }).mockResolvedValueOnce({ id: 'task-1', isCompleted: true, isInProgress: false });
+      const response = await request(app).post('/api/tasks/task-1/set-in-progress').send({ isInProgress: true }).expect(200);
+      expect(response.body.isInProgress).toBe(true);
+      await request(app).post('/api/tasks/task-1/set-in-progress').send({ isInProgress: true }).expect(409);
+      expect(prisma.progress.create).not.toHaveBeenCalled();
+    });
+  });
+
   describe('POST /api/tasks/:id/set-completion', () => {
     it('should reject non-boolean isCompleted with 400', async () => {
       await request(app)

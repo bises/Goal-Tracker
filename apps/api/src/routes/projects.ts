@@ -100,7 +100,7 @@ router.get(
     const children = { where: { userId }, select: fields, orderBy: { title: 'asc' as const } };
     const project = await prisma.project.findUnique({
       where: { id: uuid.parse(req.params.id), userId },
-      include: { ideas: children, goals: children, tasks: children },
+      include: { ideas: children, goals: children, tasks: { ...children, select: { ...fields, isCompleted: true, isInProgress: true, completedAt: true } } },
     });
     if (!project) throw new AppError('Project not found', 404);
     res.json(project);

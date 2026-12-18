@@ -41,6 +41,7 @@ export interface Task {
   description?: string;
   size: number;
   isCompleted: boolean;
+  isInProgress?: boolean;
   completedAt?: string;
   scheduledDate?: string;
 

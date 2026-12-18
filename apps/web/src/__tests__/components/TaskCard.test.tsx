@@ -8,6 +8,7 @@ import { Task } from '../../types';
 vi.mock('../../api', () => ({
   taskApi: {
     toggleComplete: vi.fn(),
+    setInProgress: vi.fn(),
     scheduleTask: vi.fn(),
     updateTask: vi.fn(),
     unlinkGoal: vi.fn(),
@@ -99,5 +100,14 @@ describe('TaskCard Component - Issue #4 Resilience & Optimistic Updates', () => 
       expect(screen.getByRole('button', { name: /mark complete/i })).toBeInTheDocument();
       expect(screen.getByText(/Network failure/i)).toBeInTheDocument();
     });
+  });
+
+  it('marks a pending task in progress and displays its state', async () => {
+    vi.mocked(taskApi.setInProgress).mockResolvedValueOnce({ ...mockTask, isInProgress: true });
+    render(<ToastProvider><TaskCard task={mockTask} /></ToastProvider>);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Task actions' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Mark in progress' }));
+    await waitFor(() => expect(taskApi.setInProgress).toHaveBeenCalledWith(mockTask.id, true));
+    expect(await screen.findByText('In progress')).toBeInTheDocument();
   });
 });

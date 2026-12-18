@@ -59,6 +59,18 @@ describe('Task Tools (v2 Write & Batch Tools)', () => {
     expect(res.content[0].text).toContain('task-123');
   });
 
+  it('sets progress and reports explicit in-progress status', async () => {
+    const taskId = 'b75cc3f2-53b1-4e1f-96a1-b5396c5be944';
+    mockApiClient.post.mockResolvedValueOnce({ title: 'Started', isInProgress: true });
+    const result = await tools.get('set_task_in_progress').handler({ taskId, isInProgress: true });
+    expect(mockApiClient.post).toHaveBeenCalledWith(`/api/tasks/${taskId}/set-in-progress`, { isInProgress: true });
+    expect(result.content[0].text).toContain('In progress');
+    mockApiClient.get.mockResolvedValueOnce({ id: taskId, title: 'Started', isCompleted: false, isInProgress: true });
+    expect((await tools.get('get_task').handler({ taskId })).content[0].text).toContain('In progress');
+    delete process.env.GOAL_TRACKER_ALLOW_WRITES;
+    expect((await tools.get('set_task_in_progress').handler({ taskId, isInProgress: false })).isError).toBe(true);
+  });
+
   it('set_task_completion should call POST /api/tasks/:id/set-completion', async () => {
     const setTask = tools.get('set_task_completion');
     expect(setTask).toBeDefined();

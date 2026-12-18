@@ -307,6 +307,13 @@ export const taskApi = {
     return handleResponse<Task>(res);
   },
 
+  setInProgress: async (id: string, isInProgress: boolean): Promise<Task> => {
+    const res = await authenticatedFetch(`${API_URL}/tasks/${id}/set-in-progress`, {
+      method: 'POST', body: JSON.stringify({ isInProgress }),
+    });
+    return handleResponse<Task>(res);
+  },
+
   getScheduledTasks: async (date: string): Promise<Task[]> => {
     const res = await authenticatedFetch(`${API_URL}/tasks/scheduled/${date}`);
     return handleResponse<Task[]>(res);

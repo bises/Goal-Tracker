@@ -116,4 +116,17 @@ integration('Project membership', () => {
       .send({ name: 'MCP project' })
       .expect(201);
   });
+
+  it('clears in-progress when a legacy write completes a task', async () => {
+    const owner = await prisma.user.upsert({ where: { sub }, create: { sub, email: sub + '@example.com' }, update: {} });
+    const task = await prisma.task.create({ data: { userId: owner.id, title: 'Started task' } });
+    await auth(request(app).post(`/api/tasks/${task.id}/set-in-progress`), other).send({ isInProgress: true }).expect(404);
+    await auth(request(app).post(`/api/tasks/${task.id}/set-in-progress`)).send({ isInProgress: true }).expect(200);
+    const active = await auth(request(app).get('/api/tasks?status=in_progress')).expect(200);
+    expect(active.body.some((item: { id: string }) => item.id === task.id)).toBe(true);
+    const completed = await prisma.task.update({ where: { id: task.id }, data: { isCompleted: true } });
+    expect(completed).toMatchObject({ isCompleted: true, isInProgress: false });
+    const reopened = await prisma.task.update({ where: { id: task.id }, data: { isCompleted: false } });
+    expect(reopened.isInProgress).toBe(false);
+  });
 });
