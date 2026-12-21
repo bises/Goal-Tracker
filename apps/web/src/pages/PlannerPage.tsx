@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion, type MotionStyle } from 'framer-motion';
 import {
   CalendarDays,
   Calendar as CalendarIcon,
@@ -416,7 +416,7 @@ export const PlannerPage = () => {
                           '--tw-ring-color': day.isToday ? 'var(--energizing-orange)' : undefined,
                           border: '2px solid var(--card-border)',
                           minHeight: '40px',
-                        } as React.CSSProperties
+                        } as MotionStyle
                       }
                       onClick={() =>
                         day.date && day.isCurrentMonth && handleDayClick(day.date, day.tasks.length)

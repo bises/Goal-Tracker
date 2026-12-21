@@ -45,12 +45,12 @@ export function errorHandler(
 
   // 1. Zod Validation Error (HTTP 400)
   if (err instanceof ZodError) {
-    const details = err.errors.map((e) => ({
+    const details = err.issues.map((e) => ({
       path: e.path.join('.'),
       message: e.message,
       code: e.code,
     }));
-    const message = err.errors[0]?.message || 'Validation error';
+    const message = err.issues[0]?.message || 'Validation error';
 
     res.status(400).json({
       errorCode: 'VALIDATION_ERROR',
