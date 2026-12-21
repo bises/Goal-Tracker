@@ -14,14 +14,15 @@
     "mcp:status": "node apps/mcp/dist/index.js status"
   },
   "devDependencies": {
-    "prettier": "^3.2.5",
+    "prettier": "^3.10.3",
     "turbo": "latest",
-    "typescript": "^5.0.0"
+    "typescript": "^5.9.3"
   },
   "pnpm": {
     "overrides": {
-      "@types/react": "^18.2.0",
-      "@types/react-dom": "^18.2.0"
+      "@types/react": "^18.3.33",
+      "@types/react-dom": "^18.2.0",
+      "@prisma/config>effect": "^3.22.1"
     }
   },
   "packageManager": "pnpm@10.29.3"

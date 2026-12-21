@@ -18,7 +18,7 @@ const timeStringRegex = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 const postgresIntMax = 2147483647;
 
 export const dateStringSchema = z
-  .string({ invalid_type_error: 'Date must be a string' })
+  .string({ error: 'Date must be a string' })
   .regex(dateStringRegex, 'Date must be in YYYY-MM-DD format')
   .refine(
     (val) => {
@@ -52,7 +52,7 @@ export const taskSizeSchema = z.union([
 
 export const createTaskSchema = z.object({
   title: z
-    .string({ required_error: 'Title is required' })
+    .string({ error: 'Title is required' })
     .trim()
     .min(1, 'Title is required'),
   description: z.string().optional().nullable(),
@@ -124,23 +124,20 @@ export const updateTaskSchema = z.object({
 });
 
 export const setTaskCompletionSchema = z.object({
-  isCompleted: z.boolean({
-    required_error: 'Field isCompleted (boolean) is required',
-    invalid_type_error: 'Field isCompleted (boolean) is required',
-  }),
+  isCompleted: z.boolean({ error: 'Field isCompleted (boolean) is required' }),
 });
 
 export const setTaskInProgressSchema = z.object({ isInProgress: z.boolean() }).strict();
 
 export const linkGoalSchema = z.object({
   goalId: z
-    .string({ required_error: 'goalId is required' })
+    .string({ error: 'goalId is required' })
     .min(1, 'goalId is required'),
 });
 
 export const unlinkGoalSchema = z.object({
   goalId: z
-    .string({ required_error: 'goalId is required' })
+    .string({ error: 'goalId is required' })
     .min(1, 'goalId is required'),
 });
 

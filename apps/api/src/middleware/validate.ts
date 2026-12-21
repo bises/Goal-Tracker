@@ -21,7 +21,7 @@ export function validateBody<T extends ZodTypeAny>(schema: T) {
 export function validateQuery<T extends ZodTypeAny>(schema: T) {
   return (req: Request, res: Response, next: NextFunction): void => {
     try {
-      req.query = schema.parse(req.query);
+      req.query = schema.parse(req.query) as Request['query'];
       next();
     } catch (error) {
       next(error);
@@ -35,7 +35,7 @@ export function validateQuery<T extends ZodTypeAny>(schema: T) {
 export function validateParams<T extends ZodTypeAny>(schema: T) {
   return (req: Request, res: Response, next: NextFunction): void => {
     try {
-      req.params = schema.parse(req.params);
+      req.params = schema.parse(req.params) as Request['params'];
       next();
     } catch (error) {
       next(error);

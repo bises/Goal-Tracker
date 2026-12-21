@@ -16,6 +16,6 @@
     "test": "node --test tests/dateUtils.test.ts"
   },
   "devDependencies": {
-    "typescript": "^5.0.0"
+    "typescript": "^5.9.3"
   }
 }
