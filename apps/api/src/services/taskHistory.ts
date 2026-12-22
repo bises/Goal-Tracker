@@ -20,8 +20,12 @@ if (new Set(registry.map((agent) => agent.subject)).size !== registry.length) {
   throw new Error('Duplicate AUTH0_TASK_AGENTS subject');
 }
 
+const clients = z
+  .record(identifier, identifier.max(100))
+  .parse(JSON.parse(process.env.AUTH0_TASK_CLIENTS || '{}'));
+
 // Only call downstream of validateJWT and ensureUser. Client IDs alone never identify agents.
-export function taskActor(req: Request, agents = registry) {
+export function taskActor(req: Request, agents = registry, applications = clients) {
   const claims = req.auth?.payload;
   const unknown = { actorKind: 'UNVERIFIED' };
   if (
@@ -40,6 +44,10 @@ export function taskActor(req: Request, agents = registry) {
       (entry) => entry.clientId === clientId && entry.subject === actor.data.sub
     );
     return agent ? { actorKind: 'AGENT', agentId: agent.subject, agentName: agent.name } : unknown;
+  }
+  // An Auth0 public client identifies the registration used, never a verified actor.
+  if (Object.prototype.hasOwnProperty.call(applications, clientId)) {
+    return { actorKind: 'APPLICATION', clientId, clientName: applications[clientId] };
   }
   const direct = [
     process.env.AUTH0_WEB_CLIENT_ID,

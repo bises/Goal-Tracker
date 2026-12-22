@@ -80,6 +80,8 @@ model TaskChange {
   userId      Int
   operation   String
   actorKind   String
+  clientId    String?
+  clientName  String?
   agentId     String?
   agentName   String?
   occurredAt  DateTime @default(dbgenerated("clock_timestamp()"))

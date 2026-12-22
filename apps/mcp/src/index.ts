@@ -80,7 +80,9 @@ async function main(): Promise<void> {
         console.error(` Scopes Granted:   ${tokens.scope}`);
       } else {
         console.error(' Status:           Unauthenticated (no stored credentials found)');
-        console.error(` Login command:    pnpm mcp:login --profile ${config.profile}`);
+        console.error(process.env.GOAL_TRACKER_MCP_CLIENT_ID
+          ? ' Run login using this application’s dedicated MCP launcher.'
+          : ` Login command:    pnpm mcp:login --profile ${config.profile}`);
       }
       console.error('============================================================');
       process.exit(0);

@@ -65,7 +65,9 @@ export function formatErrorResult(err: any, profile: string): { isError: true; c
   if (err?.cause?.message) {
     message = `${message}: ${err.cause.message}`;
   }
-  if (err?.name === 'AuthRequiredError') {
+  if (err?.name === 'AuthRequiredError' && process.env.GOAL_TRACKER_MCP_CLIENT_ID) {
+    message = 'Authentication required. Run login using this application’s dedicated MCP launcher.';
+  } else if (err?.name === 'AuthRequiredError') {
     message = `Authentication required. Stored credentials for profile '${profile}' are missing or expired. Run 'pnpm mcp:login --profile ${profile}' in your terminal to authenticate.`;
   }
 

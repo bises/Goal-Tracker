@@ -386,7 +386,7 @@ router.get('/:id', requireScope(['read:tasks']), validateParams(taskIdParamSchem
         history: {
           where: { userId: user.id },
           orderBy: { id: 'asc' },
-          select: { id: true, operation: true, actorKind: true, agentName: true, occurredAt: true },
+          select: { id: true, operation: true, actorKind: true, clientName: true, agentName: true, occurredAt: true },
         },
         id: true,
         title: true,

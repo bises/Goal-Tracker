@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import os from 'os';
 import path from 'path';
 import dotenv from 'dotenv';
@@ -42,8 +43,17 @@ export function getProfileConfig(profileArg?: string): ProfileConfig {
   }
 
   const baseDir = path.join(os.homedir(), '.goal-tracker');
-  const credentialsPath = path.join(baseDir, `auth-${profileName}.json`);
-  const lockPath = path.join(baseDir, `auth-${profileName}.lock`);
+  // Explicit per-host registrations never read or overwrite the legacy shared login.
+  const registration = process.env.GOAL_TRACKER_MCP_CLIENT_ID;
+  if (registration !== undefined && !/^[A-Za-z0-9_-]{1,128}$/.test(registration)) {
+    throw new Error('Invalid GOAL_TRACKER_MCP_CLIENT_ID');
+  }
+  if (registration && (profileName !== 'production' || process.env.GOAL_TRACKER_DELEGATED_TOKEN !== undefined)) {
+    throw new Error('A dedicated MCP registration requires production device login');
+  }
+  const suffix = registration ? '-' + createHash('sha256').update(registration).digest('hex') : '';
+  const credentialsPath = path.join(baseDir, `auth-${profileName}${suffix}.json`);
+  const lockPath = path.join(baseDir, `auth-${profileName}${suffix}.lock`);
 
   if (profileName === 'development') {
     const apiUrl = process.env.GOAL_TRACKER_DEV_API_URL || process.env.GOAL_TRACKER_API_URL || 'http://localhost:3000';
@@ -74,7 +84,7 @@ export function getProfileConfig(profileArg?: string): ProfileConfig {
     profile: 'production',
     apiUrl,
     auth0Domain: process.env.AUTH0_DOMAIN || 'bises.auth0.com',
-    auth0ClientId: process.env.AUTH0_CLIENT_ID || 'DEDICATED_PROD_CLIENT_ID',
+    auth0ClientId: registration || process.env.AUTH0_CLIENT_ID || 'DEDICATED_PROD_CLIENT_ID',
     auth0Audience: process.env.AUTH0_AUDIENCE || 'https://goal-tracker-api',
     auth0Scopes: process.env.AUTH0_SCOPES || V2_SCOPES,
     baseDir,

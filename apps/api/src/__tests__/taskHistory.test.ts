@@ -47,3 +47,19 @@ it('distinguishes direct clients from unrecognized delegation', () => {
     else process.env.AUTH0_WEB_CLIENT_ID = before;
   }
 });
+
+it('labels only the signed client registration and never upgrades it to an agent', () => {
+  const apps = { a: 'Codex', b: 'Antigravity', c: 'Muse', d: 'Dot' };
+  for (const [clientId, clientName] of Object.entries(apps)) {
+    const req = {
+      auth: { payload: { sub: 'owner', azp: clientId } },
+      body: { clientName: 'Fake' },
+      headers: { 'x-client-name': 'Fake' },
+    } as unknown as Request;
+    expect(taskActor(req, [], apps)).toEqual({ actorKind: 'APPLICATION', clientId, clientName });
+  }
+  const req = {
+    auth: { payload: { sub: 'owner', client_id: 'a', act: {} } },
+  } as unknown as Request;
+  expect(taskActor(req, [], apps)).toEqual({ actorKind: 'UNVERIFIED' });
+});

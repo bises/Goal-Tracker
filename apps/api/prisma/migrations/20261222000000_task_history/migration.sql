@@ -4,6 +4,8 @@ CREATE TABLE "TaskChange" (
   "userId" INTEGER NOT NULL,
   "operation" TEXT NOT NULL,
   "actorKind" TEXT NOT NULL,
+  "clientId" TEXT,
+  "clientName" TEXT,
   "agentId" TEXT,
   "agentName" TEXT,
   "occurredAt" TIMESTAMP(3) NOT NULL DEFAULT clock_timestamp()
