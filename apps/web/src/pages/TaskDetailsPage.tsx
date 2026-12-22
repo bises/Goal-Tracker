@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { taskApi } from '../api';
 import { TaskCard } from '../components/TaskCard';
 import { TaskEditSheet } from '../components/TaskEditSheet';
+import { TaskSessions } from '../components/TaskSessions';
 import { Button } from '../components/ui/button';
 import { useGoalContext } from '../contexts/GoalContext';
 import type { Task } from '../types';
@@ -46,6 +47,7 @@ export const TaskDetailsPage = () => {
       {task && <>
         <h1 className="text-3xl font-bold font-display">Task details</h1>
         <TaskCard task={task} availableGoals={goals} onTaskUpdated={reload} />
+        <TaskSessions taskId={task.id} />
         <TaskEditSheet
           isOpen={editorOpen}
           onClose={() => setEditorOpen(false)}

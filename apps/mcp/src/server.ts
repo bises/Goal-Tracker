@@ -9,6 +9,7 @@ import { registerProjectTools } from './tools/projects';
 import { registerTaskTools } from './tools/tasks';
 import { registerCalendarTools } from './tools/calendar';
 import { registerSystemTools } from './tools/system';
+import { registerSessionTools } from './tools/sessions';
 
 /**
  * Enforce stdout protocol hygiene:
@@ -39,6 +40,7 @@ export function createMcpServer(config: ProfileConfig): {
   registerIdeaTools(server, apiClient);
   registerProjectTools(server, apiClient);
   registerTaskTools(server, apiClient);
+  registerSessionTools(server, apiClient);
   registerCalendarTools(server, apiClient);
   registerSystemTools(server, apiClient);
 

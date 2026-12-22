@@ -6,6 +6,7 @@ import goalRoutes from './routes/goals';
 import projectRoutes from './routes/projects';
 import ideaRoutes from './routes/ideas';
 import taskRoutes from './routes/tasks';
+import sessionRoutes from './routes/taskSessions';
 import { errorHandler } from './middleware/errorHandler';
 
 // Get version from environment variable or default to 1.0.0
@@ -20,6 +21,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/goals', goalRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/ideas', ideaRoutes);
+app.use('/api/tasks/:taskId/sessions', sessionRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/calendar', calendarRoutes);
 
