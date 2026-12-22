@@ -232,6 +232,13 @@ export const api = {
 export type { PaginatedActivitiesResponse, PaginatedTasksResponse };
 
 export const taskApi = {
+  sessions: async (id: string, page: number, status: string) => {
+    const query = new URLSearchParams({ page: String(page), limit: '20' });
+    if (status) query.set('status', status);
+    return handleResponse<{ sessions: TaskSession[]; hasMore: boolean }>(await authenticatedFetch(`${API_URL}/tasks/${encodeURIComponent(id)}/sessions?${query}`));
+  },
+  sessionAction: async (id: string, suffix: string, method: string, body?: object) =>
+    handleResponse<unknown>(await authenticatedFetch(`${API_URL}/tasks/${encodeURIComponent(id)}/sessions${suffix}`, { method, body: body ? JSON.stringify(body) : undefined })),
   getTask: async (id: string): Promise<Task> => {
     const res = await authenticatedFetch(`${API_URL}/tasks/${encodeURIComponent(id)}`);
     return handleResponse<Task>(res);
@@ -349,6 +356,8 @@ export const taskApi = {
     return data.task;
   },
 };
+
+export type TaskSession = { id: string; sessionId: string; platform: string; title: string; status: string; checkedAt: string | null; linkedAt: string; pinned: boolean };
 
 export const calendarApi = {
   fetchCalendarTasks: async (

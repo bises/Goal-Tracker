@@ -95,6 +95,7 @@ model Task {
   goalTasks                 GoalTask[]
   parentTask                Task?         @relation("TaskHierarchy", fields: [parentTaskId], references: [id], onDelete: Cascade)
   subTasks                  Task[]        @relation("TaskHierarchy")
+  sessions                  TaskSession[]
   committedIdea             Idea?
   projectId       String?
   linkedProject   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
@@ -225,4 +226,21 @@ enum TaskCategory {
   SOCIAL
   HOUSEHOLD
   OTHER
+}
+
+model TaskSession {
+  id          String   @id @default(uuid())
+  taskId      String
+  sessionId   String
+  platform    String
+  title       String
+  status      String   @default("UNKNOWN")
+  checkedAt   DateTime?
+  pinned      Boolean  @default(false)
+  linkedAt    DateTime @default(now())
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, platform, sessionId])
+  @@index([taskId, pinned, linkedAt, id])
+  @@index([taskId, status, linkedAt, id])
 }
