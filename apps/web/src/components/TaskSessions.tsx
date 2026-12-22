@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { taskApi, type TaskSession } from '../api';
 
 export function TaskSessions({ taskId }: { taskId: string }) {
@@ -11,13 +11,22 @@ export function TaskSessions({ taskId }: { taskId: string }) {
   const [platform, setPlatform] = useState('');
   const [sessionId, setSessionId] = useState('');
   const [before, setBefore] = useState('');
+  const requestNumber = useRef(0);
   const load = useCallback(async () => {
-    try { const result = await taskApi.sessions(taskId, page, status); setSessions(result.sessions); setMore(result.hasMore); setError(''); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Unable to load sessions'); }
+    const request = ++requestNumber.current;
+    try {
+      const result = await taskApi.sessions(taskId, page, status);
+      if (request !== requestNumber.current) return;
+      setSessions(result.sessions); setMore(result.hasMore); setError('');
+    } catch (e) {
+      if (request === requestNumber.current) setError(e instanceof Error ? e.message : 'Unable to load sessions');
+    }
   }, [taskId, page, status]);
-  useEffect(() => { void load(); }, [load]);
+  const currentLoad = useRef(load);
+  currentLoad.current = load;
+  useEffect(() => { setSessions([]); setMore(false); void load(); return () => { requestNumber.current++; }; }, [load]);
   const act = async (suffix: string, method: string, body?: object) => {
-    try { await taskApi.sessionAction(taskId, suffix, method, body); await load(); return true; }
+    try { await taskApi.sessionAction(taskId, suffix, method, body); await currentLoad.current(); return true; }
     catch (e) { setError(e instanceof Error ? e.message : 'Session operation failed'); return false; }
   };
   const add = async (e: FormEvent) => {

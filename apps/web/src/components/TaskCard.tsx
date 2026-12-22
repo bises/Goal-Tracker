@@ -343,6 +343,9 @@ export const TaskCard = ({
                 <Edit2 size={14} />
                 <span>Edit</span>
               </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <a href={`/tasks/${encodeURIComponent(task.id)}`}>View task and sessions</a>
+              </DropdownMenuItem>
 
               {!isCompleted && <DropdownMenuItem onClick={handleInProgress} disabled={isBusy}>{inProgress ? 'Mark pending' : 'Mark in progress'}</DropdownMenuItem>}
 

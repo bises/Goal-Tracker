@@ -32,6 +32,12 @@ describe('TaskCard Component - Issue #4 Resilience & Optimistic Updates', () => 
     vi.clearAllMocks();
   });
 
+  it('offers a link to the task and its sessions', async () => {
+    render(<ToastProvider><TaskCard task={mockTask} /></ToastProvider>);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Task actions' }), { key: 'Enter' });
+    expect(await screen.findByRole('menuitem', { name: 'View task and sessions' })).toHaveAttribute('href', '/tasks/task-123');
+  });
+
   it('optimistically updates completion and disables button while request is in flight', async () => {
     let resolveApi: (val: any) => void = () => {};
     const apiPromise = new Promise((resolve) => {
