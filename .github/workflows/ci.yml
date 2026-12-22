@@ -118,6 +118,11 @@ jobs:
       - name: Run API tests
         run: pnpm --filter api test
 
+      - name: Benchmark session queries
+        env:
+          PGPASSWORD: test
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U test -d test -f scripts/benchmark-task-sessions.sql
+
   # ---------------------------------------------------
   # API — Docker build validation (catches issues that
   # only appear inside the Docker build environment,
