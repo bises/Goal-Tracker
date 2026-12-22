@@ -20,6 +20,8 @@ services:
     environment:
       AUTH0_WEB_CLIENT_ID: ${AUTH0_WEB_CLIENT_ID:?}
       AUTH0_MOBILE_CLIENT_ID: ${AUTH0_MOBILE_CLIENT_ID:?}
+      AUTH0_TASK_CLIENTS: ${AUTH0_TASK_CLIENTS:-}
+      AUTH0_TASK_AGENTS: ${AUTH0_TASK_AGENTS:-}
 COMPOSE
 
 set -- docker compose -f docker-compose.yml -f "$scratch/image.yml"

@@ -35,7 +35,26 @@ export type TaskEvent =
 
 // --- Core Models ---
 
+export interface TaskChange {
+  id: number;
+  operation: string;
+  occurredAt: string;
+  actorKind: 'USER' | 'AGENT' | 'APPLICATION' | 'UNVERIFIED';
+  clientName?: string | null;
+  agentName: string | null;
+}
+
+export function taskActorLabel(change?: TaskChange): string {
+  if (change?.actorKind === 'USER') return 'You (direct client)';
+  if (change?.actorKind === 'AGENT' && change.agentName) return change.agentName + ' on your behalf';
+  if (change?.actorKind === 'APPLICATION' && change.clientName) {
+    return change.clientName + ' app (actor unverified)';
+  }
+  return 'Unverified actor';
+}
+
 export interface Task {
+  history?: TaskChange[];
   id: string;
   title: string;
   description?: string;

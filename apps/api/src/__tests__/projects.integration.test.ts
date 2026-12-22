@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import request from 'supertest';
+import * as taskHistory from '../services/taskHistory';
 import app from '../app';
 import { prisma } from '../prisma';
 
@@ -115,6 +116,32 @@ integration('Project membership', () => {
     await mcp(request(app).post('/api/projects'), `${reads} read:projects ${writes} write:projects`)
       .send({ name: 'MCP project' })
       .expect(201);
+  });
+
+  it('preserves task history across edits and concurrent completion retries', async () => {
+    const spoof = { agentName: 'Fake', history: [{ operation: 'Created' }] };
+    const created = await auth(request(app).post('/api/tasks'))
+      .set('X-Agent-Id', 'fake').send({ title: 'History', ...spoof }).expect(201);
+    const path = '/api/tasks/' + created.body.id;
+    await auth(request(app).put(path)).send({ title: 'Edited', ...spoof }).expect(200);
+    const failure = jest.spyOn(taskHistory, 'recordChange').mockRejectedValueOnce(new Error('history failed'));
+    try {
+      await auth(request(app).put(path)).send({ title: 'Must roll back' }).expect(500);
+    } finally {
+      failure.mockRestore();
+    }
+    const complete = () => request(app).post(path + '/set-completion')
+      .set('X-Test-Owner', sub).set('X-Test-Client', 'shared').set('X-Test-Scopes', 'write:tasks')
+      .send({ isCompleted: true }).expect(200);
+    await Promise.all([complete(), complete()]);
+    await auth(request(app).get(path), other).expect(404);
+    const { body } = await auth(request(app).get(path)).expect(200);
+    expect(body.title).toBe('Edited');
+    expect(body.history).toMatchObject([
+      { operation: 'Created', actorKind: 'USER', agentName: null },
+      { operation: 'Edited', actorKind: 'USER', agentName: null },
+      { operation: 'Completed', actorKind: 'UNVERIFIED', agentName: null },
+    ]);
   });
 
   it('clears in-progress when a legacy write completes a task', async () => {

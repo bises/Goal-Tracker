@@ -217,6 +217,16 @@ export class TokenManager {
    * in-lock re-read, and Auth0 refresh rotation.
    */
   public async getValidAccessToken(): Promise<string> {
+    // A trusted launcher can inject a short-lived, exchanged token per isolated process.
+    // Never persist it or silently switch to a shared login on failure.
+    const delegated = process.env.GOAL_TRACKER_DELEGATED_TOKEN;
+    if (delegated !== undefined) {
+      if (!delegated.trim() || this.config.profile !== 'production' ||
+          !this.config.apiUrl.startsWith('https://') || process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0') {
+        throw new Error('Delegated access requires a token and a secure production profile.');
+      }
+      return delegated.trim();
+    }
     // 1. Observe external logout or credential change
     const currentMtime = this.getCredentialsMtime();
     if (currentMtime === null) {

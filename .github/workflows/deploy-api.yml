@@ -96,6 +96,7 @@ jobs:
     env:
       AUTH0_WEB_CLIENT_ID: ${{ vars.AUTH0_WEB_CLIENT_ID }}
       AUTH0_MOBILE_CLIENT_ID: ${{ vars.AUTH0_MOBILE_CLIENT_ID }}
+      AUTH0_TASK_CLIENTS: ${{ vars.AUTH0_TASK_CLIENTS }}
       API_IMAGE: ${{ inputs.api_image_tag && format('ghcr.io/{0}/goal-tracker-api:{1}', github.repository_owner, inputs.api_image_tag) || format('ghcr.io/{0}/goal-tracker-api@{1}', github.repository_owner, needs.build-and-push.outputs.api-digest) }}
     steps:
       - uses: actions/checkout@v4
@@ -113,6 +114,6 @@ jobs:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          envs: AUTH0_WEB_CLIENT_ID,AUTH0_MOBILE_CLIENT_ID,API_IMAGE
+          envs: AUTH0_WEB_CLIENT_ID,AUTH0_MOBILE_CLIENT_ID,AUTH0_TASK_CLIENTS,API_IMAGE
           command_timeout: 60m
           script_path: .github/scripts/deploy-api.sh

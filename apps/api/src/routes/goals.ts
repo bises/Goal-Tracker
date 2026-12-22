@@ -1,3 +1,4 @@
+import { recordChange } from '../services/taskHistory';
 import { GoalScope, Prisma } from '@prisma/client';
 import { Router } from 'express';
 import { requireAuth, requireScope, validateJWT } from '../middleware/auth';
@@ -741,6 +742,7 @@ router.post('/:id/bulk-tasks', requireScope(['write:goals']), async (req, res) =
             },
           },
         });
+        await recordChange(tx, req, user.id, created.id, 'Created');
         createdTasks.push(created);
       }
 

@@ -1,3 +1,4 @@
+import { recordChange } from '../services/taskHistory';
 import { Prisma } from '@prisma/client';
 import { Request, Response, RequestHandler, Router } from 'express';
 import { z } from 'zod';
@@ -163,6 +164,7 @@ router.put(
         changed = await tx.goal.updateMany({ where, data: { projectId } });
       } else {
         changed = await tx.task.updateMany({ where, data: { projectId } });
+        if (changed.count) await recordChange(tx, req, userId, id, 'Changed project');
       }
       if (!changed.count) {
         const current =

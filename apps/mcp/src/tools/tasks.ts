@@ -1,3 +1,4 @@
+import { taskActorLabel, type TaskChange } from '@goal-tracker/shared';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { GoalTrackerApiClient } from '../client/apiClient';
@@ -136,6 +137,20 @@ export function registerTaskTools(server: McpServer, apiClient: GoalTrackerApiCl
           `- **Category**: ${task.category ? sanitizeString(task.category) : 'None'}`,
           `- **Size / Weight**: ${task.size || 1}`,
         ];
+
+        const history: TaskChange[] = task.history ?? [];
+        const creator = history.find(change => change.operation === 'Created');
+        const latest = history[history.length - 1];
+        lines.push('- **Created by**: ' + (creator ? taskActorLabel(creator) : 'Unknown (legacy task)'));
+        lines.push('- **Last updated by**: ' + (latest && latest !== creator
+          ? taskActorLabel(latest) : creator ? 'No updates yet' : 'Unknown'));
+        if (history.length) {
+          lines.push('', '### Change history');
+          for (const change of history) {
+            lines.push('- ' + change.occurredAt + ' · ' + change.operation + ' · ' + taskActorLabel(change));
+          }
+          lines.push('');
+        }
 
         if (task.description) {
           lines.push(`- **Description**: ${sanitizeString(task.description)}`);
