@@ -73,7 +73,22 @@ model Goal {
   @@index([parentId, isMarkedComplete])
 }
 
+model TaskChange {
+  id          Int      @id @default(autoincrement())
+  taskId      String
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId      Int
+  operation   String
+  actorKind   String
+  agentId     String?
+  agentName   String?
+  occurredAt  DateTime @default(dbgenerated("clock_timestamp()"))
+
+  @@index([taskId, id])
+}
+
 model Task {
+  history                   TaskChange[]
   id                        String        @id @default(uuid())
   title                     String
   description               String?

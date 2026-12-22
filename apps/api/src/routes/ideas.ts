@@ -1,3 +1,4 @@
+import { recordChange } from '../services/taskHistory';
 import { requireWebClient, isWebClient } from '../middleware/webClient';
 import { parseDateOnly } from '@goal-tracker/shared';
 import { Prisma } from '@prisma/client';
@@ -396,6 +397,7 @@ router.post(
           },
           select: { id: true },
         });
+        await recordChange(tx, req, userId, task.id, 'Created');
         if (input.goalId) await recalculateGoalProgress(input.goalId, tx);
         await tx.ideaUpdate.create({
           data: {

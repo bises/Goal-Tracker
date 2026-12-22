@@ -66,7 +66,9 @@ describe('Task Tools (v2 Write & Batch Tools)', () => {
     expect(mockApiClient.post).toHaveBeenCalledWith(`/api/tasks/${taskId}/set-in-progress`, { isInProgress: true });
     expect(result.content[0].text).toContain('In progress');
     mockApiClient.get.mockResolvedValueOnce({ id: taskId, title: 'Started', isCompleted: false, isInProgress: true });
-    expect((await tools.get('get_task').handler({ taskId })).content[0].text).toContain('In progress');
+    const detail = (await tools.get('get_task').handler({ taskId })).content[0].text;
+    expect(detail).toContain('In progress');
+    expect(detail).toContain('Unknown (legacy task)');
     delete process.env.GOAL_TRACKER_ALLOW_WRITES;
     expect((await tools.get('set_task_in_progress').handler({ taskId, isInProgress: false })).isError).toBe(true);
   });

@@ -21,11 +21,17 @@ describe('Task details link', () => {
   afterEach(cleanup);
 
   it('opens the specific task independently of task list filters', async () => {
-    vi.mocked(taskApi.getTask).mockResolvedValue({ id: 'task-42', title: 'Finished task', isCompleted: true } as never);
+    vi.mocked(taskApi.getTask).mockResolvedValue({ id: 'task-42', title: 'Finished task', isCompleted: true, history: [
+      { id: 1, operation: 'Created', actorKind: 'AGENT', agentName: 'Atlas', occurredAt: '2026-12-01' },
+      { id: 2, operation: 'Completed', actorKind: 'AGENT', agentName: 'Nova', occurredAt: '2026-12-02' },
+    ] } as never);
     render(<MemoryRouter initialEntries={['/tasks/task-42']}><Routes>
       <Route path="/tasks/:taskId" element={<TaskDetailsPage />} />
     </Routes></MemoryRouter>);
     expect(await screen.findByRole('dialog')).toHaveTextContent('Editing Finished task');
+    expect(screen.getByText('Created by').parentElement).toHaveTextContent('Atlas on your behalf');
+    expect(screen.getByText('Last updated by').parentElement).toHaveTextContent('Nova on your behalf');
+    expect(screen.getByText('Change history (2)')).toBeInTheDocument();
     expect(taskApi.getTask).toHaveBeenCalledWith('task-42');
   });
 

@@ -1,3 +1,4 @@
+import { taskActorLabel } from '@goal-tracker/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { taskApi } from '../api';
@@ -6,6 +7,31 @@ import { TaskEditSheet } from '../components/TaskEditSheet';
 import { Button } from '../components/ui/button';
 import { useGoalContext } from '../contexts/GoalContext';
 import type { Task } from '../types';
+
+function TaskHistory({ history = [] }: Pick<Task, 'history'>) {
+  const creator = history.find(change => change.operation === 'Created');
+  const latest = history[history.length - 1];
+  return (
+    <section aria-label="Task attribution" className="rounded-lg border p-4 space-y-2 text-sm">
+      <p><strong>Created by</strong> {creator ? taskActorLabel(creator) : 'Unknown (legacy task)'}</p>
+      <p><strong>Last updated by</strong> {latest && latest !== creator ? taskActorLabel(latest) :
+        creator ? 'No updates yet' : 'Unknown'}</p>
+      {history.length > 0 && <details>
+        <summary className="cursor-pointer font-medium">Change history ({history.length})</summary>
+        <ol className="divide-y max-h-72 overflow-auto">
+          {history.slice().reverse().map(change => (
+            <li key={change.id} className="py-2">
+              {change.operation} · {taskActorLabel(change)}
+              <time className="block text-muted-foreground" dateTime={change.occurredAt}>
+                {new Date(change.occurredAt).toLocaleString()}
+              </time>
+            </li>
+          ))}
+        </ol>
+      </details>}
+    </section>
+  );
+}
 
 export const TaskDetailsPage = () => {
   const { taskId } = useParams();
@@ -46,6 +72,7 @@ export const TaskDetailsPage = () => {
       {task && <>
         <h1 className="text-3xl font-bold font-display">Task details</h1>
         <TaskCard task={task} availableGoals={goals} onTaskUpdated={reload} />
+        <TaskHistory history={task.history} />
         <TaskEditSheet
           isOpen={editorOpen}
           onClose={() => setEditorOpen(false)}

@@ -28,6 +28,22 @@ describe('TokenManager & TokenStore', () => {
     };
   });
 
+  it('uses delegated tokens without storage or device fallback', async () => {
+    const before = process.env.GOAL_TRACKER_DELEGATED_TOKEN;
+    try {
+      process.env.GOAL_TRACKER_DELEGATED_TOKEN = 'fixture';
+      await expect(new TokenManager(testConfig).getValidAccessToken()).rejects.toThrow('secure production');
+      const manager = new TokenManager({ ...testConfig, profile: 'production', apiUrl: 'https://example.org' });
+      await expect(manager.getValidAccessToken()).resolves.toBe('fixture');
+      expect(fs.existsSync(testConfig.credentialsPath)).toBe(false);
+      process.env.GOAL_TRACKER_DELEGATED_TOKEN = '';
+      await expect(manager.getValidAccessToken()).rejects.toThrow('secure production');
+    } finally {
+      if (before === undefined) delete process.env.GOAL_TRACKER_DELEGATED_TOKEN;
+      else process.env.GOAL_TRACKER_DELEGATED_TOKEN = before;
+    }
+  });
+
   afterEach(() => {
     global.fetch = originalFetch;
     jest.restoreAllMocks();

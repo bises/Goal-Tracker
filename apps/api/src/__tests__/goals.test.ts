@@ -57,6 +57,7 @@ jest.mock('../prisma', () => {
     prisma: {
       $transaction: jest.fn((callback) =>
         callback({
+          taskChange: { create: jest.fn() },
           $queryRaw: jest.fn(),
           goal: mockGoalFunctions,
           task: mockTaskFunctions,

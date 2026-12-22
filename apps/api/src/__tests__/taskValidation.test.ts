@@ -53,6 +53,7 @@ jest.mock('../prisma', () => {
     prisma: {
       $transaction: jest.fn((callback) =>
         callback({
+          taskChange: { create: jest.fn() },
           task: mockTaskFunctions,
           goal: mockGoalFunctions,
           goalTask: mockGoalTaskFunctions,

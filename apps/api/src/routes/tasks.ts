@@ -1,3 +1,4 @@
+import { recordChange } from '../services/taskHistory';
 import { parseDateOnly } from '@goal-tracker/shared';
 import { Prisma } from '@prisma/client';
 import { Router } from 'express';
@@ -82,7 +83,8 @@ export async function validateParentTask(
 export async function executeSetTaskCompletion(
   taskId: string,
   userId: number,
-  isCompleted: boolean
+  isCompleted: boolean,
+  req: import('express').Request
 ) {
   return await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     const currentTask = await tx.task.findFirst({
@@ -130,6 +132,7 @@ export async function executeSetTaskCompletion(
       });
     }
 
+    await recordChange(tx, req, userId, taskId, isCompleted ? 'Completed' : 'Reopened');
     // Atomically recalculate progress for linked goals only when transition actually occurred
     for (const gt of currentTask.goalTasks) {
       await recalculateGoalProgress(gt.goalId, tx);
@@ -380,6 +383,11 @@ router.get('/:id', requireScope(['read:tasks']), validateParams(taskIdParamSchem
       },
       relationLoadStrategy: 'join',
       select: {
+        history: {
+          where: { userId: user.id },
+          orderBy: { id: 'asc' },
+          select: { id: true, operation: true, actorKind: true, agentName: true, occurredAt: true },
+        },
         id: true,
         title: true,
         description: true,
@@ -513,6 +521,7 @@ router.post('/', requireScope(['write:tasks']), validateBody(createTaskSchema), 
         }
       }
 
+      await recordChange(tx, req, user.id, newTask.id, 'Created');
       // Fetch the task with relations
       return await tx.task.findUnique({
         where: { id: newTask.id },
@@ -640,6 +649,8 @@ router.put('/:id', requireScope(['write:tasks']), validateParams(taskIdParamSche
         }
       }
 
+      await recordChange(tx, req, user.id, updated.id,
+        isCompleted === undefined || isCompleted === existingTask.isCompleted ? 'Edited' : isCompleted ? 'Completed' : 'Reopened');
       return updated;
     });
 
@@ -700,11 +711,15 @@ router.post('/:id/set-in-progress', requireScope(['write:tasks']), validateParam
   try {
     const user = await ensureUser(req);
     const { isInProgress } = req.body;
-    const changed = await prisma.task.updateMany({
-      where: { id: req.params.id, userId: user.id, isCompleted: false },
-      data: { isInProgress },
+    const { changed, task } = await prisma.$transaction(async (tx) => {
+      const changed = await tx.task.updateMany({
+        where: { id: req.params.id, userId: user.id, isCompleted: false },
+        data: { isInProgress },
+      });
+      if (changed.count) await recordChange(tx, req, user.id, req.params.id, isInProgress ? 'Started' : 'Stopped');
+      const task = await tx.task.findFirst({ where: { id: req.params.id, userId: user.id }, include: taskWithGoals });
+      return { changed, task };
     });
-    const task = await prisma.task.findFirst({ where: { id: req.params.id, userId: user.id }, include: taskWithGoals });
     if (!task) return res.status(404).json({ error: 'Task not found or access denied' });
     if (!changed.count || task.isCompleted) return res.status(409).json({ error: 'Reopen the completed task before changing its progress state' });
     return res.json(task);
@@ -722,7 +737,7 @@ router.post(
       const user = await ensureUser(req);
       const { isCompleted } = req.body;
 
-      const updatedTask = await executeSetTaskCompletion(req.params.id, user.id, isCompleted);
+      const updatedTask = await executeSetTaskCompletion(req.params.id, user.id, isCompleted, req);
       res.json(updatedTask);
     } catch (error: any) {
       next(error);
@@ -749,7 +764,7 @@ router.post('/:id/complete', requireScope(['write:tasks']), validateParams(taskI
       throw error;
     }
 
-    const updatedTask = await executeSetTaskCompletion(req.params.id, user.id, !task.isCompleted);
+    const updatedTask = await executeSetTaskCompletion(req.params.id, user.id, !task.isCompleted, req);
     res.json(updatedTask);
   } catch (error: any) {
     next(error);
@@ -861,7 +876,7 @@ router.post(
           data: { goalId, taskId: req.params.id },
         });
 
-        // Recalculate goal progress atomically
+        await recordChange(tx, req, user.id, req.params.id, 'Linked goal');
         await recalculateGoalProgress(goalId, tx);
       });
 
@@ -923,7 +938,7 @@ router.post(
           throw error;
         }
 
-        // Recalculate goal progress atomically
+        await recordChange(tx, req, user.id, req.params.id, 'Unlinked goal');
         await recalculateGoalProgress(goalId, tx);
       });
 
@@ -967,12 +982,14 @@ router.post(
         parsedDate = parseDateOnly(scheduledDate);
       }
 
-      const task = await prisma.task.update({
-        where: { id: req.params.id },
-        data: {
-          scheduledDate: parsedDate,
-        },
-        include: taskWithGoals,
+      const task = await prisma.$transaction(async (tx) => {
+        const updated = await tx.task.update({
+          where: { id: req.params.id, userId: user.id },
+          data: { scheduledDate: parsedDate },
+          include: taskWithGoals,
+        });
+        await recordChange(tx, req, user.id, updated.id, 'Rescheduled');
+        return updated;
       });
 
       res.json({
