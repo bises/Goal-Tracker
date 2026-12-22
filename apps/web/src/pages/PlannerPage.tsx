@@ -8,13 +8,13 @@ import {
   RefreshCw,
   ServerOff,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { taskApi } from '../api';
 import { DailyTimelineView } from '../components/DailyTimelineView';
 import { RescheduleSheet } from '../components/RescheduleSheet';
 import { SquircleCard } from '../components/SquircleCard';
 import { TaskEditSheet } from '../components/TaskEditSheet';
-import { TasksForDateSheet } from '../components/TasksForDateSheet';
 import { UnscheduledTaskStrip } from '../components/UnscheduledTaskStrip';
 import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert';
 import { Button } from '../components/ui/button';
@@ -25,20 +25,6 @@ import { Task } from '../types';
 import { formatLocalDate, parseLocalDate } from '../utils/dateUtils';
 
 type PlannerView = 'month' | 'day';
-
-const getCategoryColor = (category?: string): string => {
-  const colors: Record<string, string> = {
-    WORK: '#3b82f6',
-    PERSONAL: '#8b5cf6',
-    HEALTH: '#10b981',
-    LEARNING: '#f59e0b',
-    FINANCE: '#06b6d4',
-    SOCIAL: '#ec4899',
-    HOUSEHOLD: '#f97316',
-    OTHER: '#6b7280',
-  };
-  return colors[category || ''] || '#ff8c42';
-};
 
 const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = [
@@ -56,28 +42,36 @@ const MONTHS = [
   'December',
 ];
 
-export const PlannerPage = () => {
-  const { scheduleTask, updateTaskFields, toggleComplete } = useTaskContext();
+export const PlannerPage = ({ taskVersion = 0 }: { taskVersion?: number }) => {
+  const { scheduleTask, updateTaskFields } = useTaskContext();
   const { goals, error: goalError, fetchGoals, refreshGoals } = useGoalContext();
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [params, setParams] = useSearchParams();
+  const day = params.get('day');
+  const selectedDay = useMemo(() => {
+    if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+    const date = parseLocalDate(day);
+    return formatLocalDate(date) === day ? date : null;
+  }, [day]);
+  const [currentDate, setCurrentDate] = useState(() => selectedDay ?? new Date());
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [unscheduledTasks, setUnscheduledTasks] = useState<Task[]>([]);
   const [taskLoading, setTaskLoading] = useState(false);
   const [taskError, setTaskError] = useState<string | null>(null);
-  const [hoveredDate, setHoveredDate] = useState<string | null>(null);
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const request = useRef(0);
+  const navigate = useNavigate();
+  const [slot, setSlot] = useState<{ date: string; time: string }>();
   const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
-  const [isDateModalOpen, setIsDateModalOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<PlannerView>('month');
-  const [dailyDate, setDailyDate] = useState(new Date());
+
+  const viewMode: PlannerView = selectedDay ? 'day' : 'month';
+
   const [rescheduleTask, setRescheduleTask] = useState<Task | null>(null);
   const [isRescheduleOpen, setIsRescheduleOpen] = useState(false);
 
   const error = taskError || goalError;
 
   const fetchMonthTasks = useCallback(async (date: Date) => {
+    const current = ++request.current;
     const month = formatLocalDate(date).slice(0, 7);
     setTaskLoading(true);
     setTaskError(null);
@@ -86,12 +80,14 @@ export const PlannerPage = () => {
         taskApi.fetchTasks({ month }),
         taskApi.fetchTasks({ unscheduled: true, status: 'pending' }),
       ]);
+      if (current !== request.current) return;
       setAllTasks(Array.isArray(monthData) ? monthData : []);
       setUnscheduledTasks(Array.isArray(unscheduledData) ? unscheduledData : []);
     } catch (err) {
+      if (current !== request.current) return;
       setTaskError(err instanceof Error ? err.message : 'Failed to fetch tasks');
     } finally {
-      setTaskLoading(false);
+      if (current === request.current) setTaskLoading(false);
     }
   }, []);
 
@@ -101,7 +97,7 @@ export const PlannerPage = () => {
 
   useEffect(() => {
     fetchMonthTasks(currentDate);
-  }, [fetchMonthTasks, currentDate]);
+  }, [fetchMonthTasks, currentDate, taskVersion]);
 
   const refreshLocalTasks = useCallback(
     () => fetchMonthTasks(currentDate),
@@ -129,7 +125,7 @@ export const PlannerPage = () => {
 
   const navigateMonth = (direction: 'prev' | 'next') => {
     setCurrentDate((prev) => {
-      const newDate = new Date(prev);
+      const newDate = new Date(prev.getFullYear(), prev.getMonth(), 1);
       if (direction === 'prev') {
         newDate.setMonth(newDate.getMonth() - 1);
       } else {
@@ -163,47 +159,20 @@ export const PlannerPage = () => {
   );
 
   const handleTaskClick = (task: Task) => {
-    setSelectedTask(task);
-    setIsEditSheetOpen(true);
+    navigate('/tasks/' + encodeURIComponent(task.id));
   };
 
-  const handleDayClick = (date: Date, taskCount: number) => {
+  const handleDayClick = (date: Date) => {
     // Switch to daily view for this date
-    setDailyDate(date);
-    setViewMode('day');
-  };
-
-  const handleSwitchToDay = (date: Date) => {
-    setDailyDate(date);
-    setViewMode('day');
+    setParams({ day: formatLocalDate(date) }, { replace: true });
+    if (formatLocalDate(date).slice(0, 7) !== formatLocalDate(currentDate).slice(0, 7))
+      setCurrentDate(date);
   };
 
   const handleCreateTaskForTime = (date: Date, time: string) => {
-    setSelectedTask(null);
-    setIsEditSheetOpen(true);
-    // The TaskEditSheet will open in create mode
-  };
-
-  const handleToggleComplete = async (taskId: string) => {
-    try {
-      await toggleComplete(taskId);
-      await refreshLocalTasks();
-    } catch (error) {
-      console.error('Failed to toggle task:', error);
-    }
-  };
-
-  const handleAddTaskForDate = () => {
-    setIsDateModalOpen(false);
+    setSlot({ date: formatLocalDate(date), time });
     setIsEditSheetOpen(true);
   };
-
-  // Get tasks for selected date
-  const tasksForSelectedDate = useMemo(() => {
-    if (!selectedDate) return [];
-    const dateKey = selectedDate.toDateString();
-    return tasksByDate.get(dateKey) || [];
-  }, [selectedDate, tasksByDate]);
 
   // Generate calendar days
   const calendarDays = useMemo(() => {
@@ -242,18 +211,14 @@ export const PlannerPage = () => {
   }, [currentDate, tasksByDate]);
 
   return (
-    <div className="max-w-7xl mx-auto h-full flex flex-col gap-4 pt-6 pb-4 overflow-x-hidden">
+    <main aria-busy={taskLoading} className="flex flex-col gap-4">
       {/* Error Alert */}
       {error && (
         <div className="w-full px-4">
           <Alert variant="destructive" className="rounded-2xl border-2">
             <ServerOff className="h-5 w-5" />
-            <AlertTitle className="font-display">Cannot Connect to Database</AlertTitle>
+            <AlertTitle className="font-display">Couldn’t load the planner</AlertTitle>
             <AlertDescription className="space-y-3">
-              <p>The database is not running. Please start it using:</p>
-              <code className="block p-2 rounded-lg bg-black/5 text-xs font-mono">
-                docker-compose up -d postgres
-              </code>
               <Button
                 onClick={handleRetry}
                 disabled={isRetrying}
@@ -271,9 +236,9 @@ export const PlannerPage = () => {
 
       <div className="flex flex-col md:flex-row gap-4 flex-1">
         {/* Main Calendar Section */}
-        <div className="flex-1 px-4 flex flex-col">
+        <div className="flex-1 min-w-0 flex flex-col">
           {/* Header */}
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
             <div>
               <h1
                 className="text-3xl font-bold font-display mb-1"
@@ -286,54 +251,31 @@ export const PlannerPage = () => {
               </p>
             </div>
 
-            {/* View Toggle */}
-            <div
-              className="flex rounded-xl p-0.5 gap-0.5"
-              style={{
-                background: 'rgba(255, 140, 66, 0.08)',
-                border: '1px solid var(--card-border)',
-              }}
-            >
+            <div className="segments" role="group" aria-label="Planner view">
               <button
-                onClick={() => setViewMode('month')}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
-                style={{
-                  background: viewMode === 'month' ? 'var(--gradient-primary)' : 'transparent',
-                  color: viewMode === 'month' ? 'white' : 'var(--warm-gray)',
-                  boxShadow: viewMode === 'month' ? '0 2px 8px rgba(255, 140, 66, 0.3)' : 'none',
-                }}
+                aria-pressed={viewMode === 'month'}
+                onClick={() => setParams({}, { replace: true })}
               >
-                <CalendarDays size={14} />
+                <CalendarDays size={16} />
                 Month
               </button>
-              <button
-                onClick={() => {
-                  setViewMode('day');
-                  setDailyDate(new Date());
-                }}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
-                style={{
-                  background: viewMode === 'day' ? 'var(--gradient-primary)' : 'transparent',
-                  color: viewMode === 'day' ? 'white' : 'var(--warm-gray)',
-                  boxShadow: viewMode === 'day' ? '0 2px 8px rgba(255, 140, 66, 0.3)' : 'none',
-                }}
-              >
-                <Clock size={14} />
+              <button aria-pressed={viewMode === 'day'} onClick={() => handleDayClick(new Date())}>
+                <Clock size={16} />
                 Day
               </button>
             </div>
           </div>
-
           {/* Daily View */}
-          {viewMode === 'day' && (
+          {selectedDay && (
             <div className="flex-1 min-h-0">
               <DailyTimelineView
-                date={dailyDate}
-                onDateChange={setDailyDate}
+                date={selectedDay}
+                onDateChange={handleDayClick}
                 onTaskClick={handleTaskClick}
                 onCreateTask={handleCreateTaskForTime}
                 unscheduledTasks={unscheduledTasks}
                 tasks={allTasks}
+                onTaskUpdated={refreshLocalTasks}
               />
             </div>
           )}
@@ -344,18 +286,20 @@ export const PlannerPage = () => {
               <UnscheduledTaskStrip
                 className="mb-4 -mx-4 px-4"
                 tasks={unscheduledTasks}
-                onTaskClick={handleUnscheduledClick}
+                onTaskClick={handleTaskClick}
+                onSchedule={handleUnscheduledClick}
               />
             </div>
           )}
 
           {/* Month Navigation (Month view only) */}
           {viewMode === 'month' && (
-            <SquircleCard className="mb-3">
+            <SquircleCard className="mb-3 p-1">
               <div className="flex items-center justify-between px-3 py-2">
                 <button
+                  aria-label="Previous month"
                   onClick={() => navigateMonth('prev')}
-                  className="p-1.5 rounded-lg hover:bg-orange-50 transition-colors"
+                  className="p-3 rounded-lg hover:bg-accent transition-colors"
                   style={{ color: 'var(--energizing-orange)' }}
                 >
                   <ChevronLeft size={20} />
@@ -367,8 +311,9 @@ export const PlannerPage = () => {
                   {MONTHS[currentDate.getMonth()]} {currentDate.getFullYear()}
                 </h2>
                 <button
+                  aria-label="Next month"
                   onClick={() => navigateMonth('next')}
-                  className="p-1.5 rounded-lg hover:bg-orange-50 transition-colors"
+                  className="p-3 rounded-lg hover:bg-accent transition-colors"
                   style={{ color: 'var(--energizing-orange)' }}
                 >
                   <ChevronRight size={20} />
@@ -379,10 +324,10 @@ export const PlannerPage = () => {
 
           {/* Calendar Grid (Month view only) */}
           {viewMode === 'month' && (
-            <SquircleCard className="flex-shrink-0">
-              <div className="p-1 md:p-2 h-full flex flex-col">
+            <SquircleCard className="flex-shrink-0 p-2 md:p-4">
+              <div className="md:p-2 h-full flex flex-col">
                 {/* Day Headers */}
-                <div className="grid grid-cols-7 gap-2 mb-1">
+                <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-1">
                   {DAYS_SHORT.map((day) => (
                     <div
                       key={day}
@@ -395,9 +340,11 @@ export const PlannerPage = () => {
                 </div>
 
                 {/* Calendar Days */}
-                <div className="grid grid-cols-7 gap-2 auto-rows-fr">
+                <div className="grid grid-cols-7 gap-1 sm:gap-2 auto-rows-fr">
                   {calendarDays.map((day, idx) => (
-                    <motion.div
+                    <motion.button
+                      disabled={!day.isCurrentMonth}
+                      aria-label={day.date?.toDateString() + ' · ' + day.tasks.length + ' tasks'}
                       key={idx}
                       data-calendar-day
                       data-date={day.date?.toISOString()}
@@ -409,18 +356,16 @@ export const PlannerPage = () => {
                       style={
                         {
                           background: day.isCurrentMonth
-                            ? hoveredDate === day.date?.toDateString()
-                              ? 'rgba(255, 140, 66, 0.15)'
-                              : 'rgba(255, 255, 255, 0.5)'
+                            ? day.isToday
+                              ? 'var(--accent)'
+                              : 'white'
                             : 'transparent',
                           '--tw-ring-color': day.isToday ? 'var(--energizing-orange)' : undefined,
-                          border: '2px solid var(--card-border)',
-                          minHeight: '40px',
+                          border: '1px solid var(--card-border)',
+                          minHeight: 'clamp(52px, 7vw, 88px)',
                         } as MotionStyle
                       }
-                      onClick={() =>
-                        day.date && day.isCurrentMonth && handleDayClick(day.date, day.tasks.length)
-                      }
+                      onClick={() => day.date && day.isCurrentMonth && handleDayClick(day.date)}
                       whileHover={day.isCurrentMonth ? { scale: 1.05 } : undefined}
                       whileTap={day.isCurrentMonth ? { scale: 0.98 } : undefined}
                       transition={{ type: 'spring', stiffness: 300, damping: 20 }}
@@ -443,7 +388,7 @@ export const PlannerPage = () => {
                               style={{
                                 background: 'var(--gradient-primary)',
                                 color: 'white',
-                                boxShadow: '0 2px 8px rgba(255, 140, 66, 0.3)',
+                                boxShadow: '0 2px 8px rgba(17, 96, 79, 0.3)',
                               }}
                               initial={{ scale: 0 }}
                               animate={{ scale: 1 }}
@@ -454,7 +399,7 @@ export const PlannerPage = () => {
                           )}
                         </>
                       )}
-                    </motion.div>
+                    </motion.button>
                   ))}
                 </div>
               </div>
@@ -463,103 +408,113 @@ export const PlannerPage = () => {
         </div>
 
         {/* Desktop Sidebar - Unscheduled Tasks */}
-        <div className="hidden md:block w-80 px-4">
-          <SquircleCard className="h-full">
-            <div className="p-4 h-full flex flex-col">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h3
-                    className="text-lg font-bold font-display"
-                    style={{ color: 'var(--deep-charcoal)' }}
+        {viewMode === 'month' && (
+          <div className="hidden md:block w-72">
+            <SquircleCard className="h-full">
+              <div className="h-full flex flex-col">
+                <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+                  <div>
+                    <h3
+                      className="text-lg font-bold font-display"
+                      style={{ color: 'var(--deep-charcoal)' }}
+                    >
+                      Unscheduled
+                    </h3>
+                    <p className="text-xs" style={{ color: 'var(--warm-gray)' }}>
+                      Use the calendar to schedule
+                    </p>
+                  </div>
+                  <div
+                    className="px-2.5 py-1 rounded-full font-bold text-sm"
+                    style={{
+                      background: 'var(--gradient-primary)',
+                      color: 'white',
+                      boxShadow: 'var(--shadow-soft)',
+                    }}
                   >
-                    Unscheduled
-                  </h3>
-                  <p className="text-xs" style={{ color: 'var(--warm-gray)' }}>
-                    Click to schedule
-                  </p>
+                    {unscheduledTasks.length}
+                  </div>
                 </div>
-                <div
-                  className="px-2.5 py-1 rounded-full font-bold text-sm"
-                  style={{
-                    background: 'var(--gradient-primary)',
-                    color: 'white',
-                    boxShadow: 'var(--glow-orange)',
-                  }}
-                >
-                  {unscheduledTasks.length}
-                </div>
-              </div>
 
-              <ScrollArea className="flex-1">
-                <div className="space-y-2 pr-2">
-                  {unscheduledTasks.length === 0 ? (
-                    <div className="text-center py-8" style={{ color: 'var(--warm-gray)' }}>
-                      <CalendarIcon size={32} className="mx-auto mb-2 opacity-30" />
-                      <p className="text-sm">All tasks scheduled!</p>
-                    </div>
-                  ) : (
-                    unscheduledTasks.map((task) => (
-                      <motion.div
-                        key={task.id}
-                        className="p-3 rounded-2xl cursor-pointer"
-                        style={{
-                          background: 'var(--card-bg)',
-                          border: '1px solid var(--card-border)',
-                          boxShadow: '0 2px 8px rgba(255, 140, 66, 0.08)',
-                        }}
-                        whileHover={{
-                          scale: 1.02,
-                          boxShadow: '0 4px 16px rgba(255, 140, 66, 0.15)',
-                        }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => handleUnscheduledClick(task)}
-                      >
-                        <h4
-                          className="font-semibold text-sm mb-1 line-clamp-2"
-                          style={{ color: 'var(--deep-charcoal)' }}
-                        >
-                          {task.title}
-                        </h4>
-                        {task.description && (
-                          <p
-                            className="text-xs mb-2 line-clamp-1"
-                            style={{ color: 'var(--warm-gray)' }}
+                <ScrollArea className="flex-1">
+                  <div className="space-y-2 pr-2">
+                    {unscheduledTasks.length === 0 ? (
+                      <div className="text-center py-8" style={{ color: 'var(--warm-gray)' }}>
+                        <CalendarIcon size={32} className="mx-auto mb-2 opacity-30" />
+                        <p className="text-sm">All tasks scheduled!</p>
+                      </div>
+                    ) : (
+                      unscheduledTasks.map((task) => (
+                        <div key={task.id} className="flex items-center gap-1">
+                          <motion.button
+                            className="flex-1 min-w-0 p-3 text-left rounded-2xl cursor-pointer"
+                            style={{
+                              background: 'var(--card-bg)',
+                              border: '1px solid var(--card-border)',
+                              boxShadow: '0 2px 8px rgba(17, 96, 79, 0.08)',
+                            }}
+                            whileHover={{
+                              scale: 1.02,
+                              boxShadow: '0 4px 16px rgba(17, 96, 79, 0.15)',
+                            }}
+                            whileTap={{ scale: 0.98 }}
+                            onClick={() => handleTaskClick(task)}
                           >
-                            {task.description}
-                          </p>
-                        )}
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {task.size && (
-                            <span
-                              className="text-xs px-2 py-0.5 rounded-full"
-                              style={{
-                                background: 'rgba(255, 140, 66, 0.1)',
-                                color: 'var(--energizing-orange)',
-                              }}
+                            <h4
+                              className="font-semibold text-sm mb-1 line-clamp-2"
+                              style={{ color: 'var(--deep-charcoal)' }}
                             >
-                              {task.size}d
-                            </span>
-                          )}
-                          {task.goalTasks && task.goalTasks.length > 0 && (
-                            <span
-                              className="text-xs px-2 py-0.5 rounded-full"
-                              style={{
-                                background: 'var(--gradient-subtle)',
-                                color: 'var(--electric-pink)',
-                              }}
-                            >
-                              {task.goalTasks[0].goal?.title}
-                            </span>
-                          )}
+                              {task.title}
+                            </h4>
+                            {task.description && (
+                              <p
+                                className="text-xs mb-2 line-clamp-1"
+                                style={{ color: 'var(--warm-gray)' }}
+                              >
+                                {task.description}
+                              </p>
+                            )}
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {task.size && (
+                                <span
+                                  className="text-xs px-2 py-0.5 rounded-full"
+                                  style={{
+                                    background: 'rgba(17, 96, 79, 0.1)',
+                                    color: 'var(--energizing-orange)',
+                                  }}
+                                >
+                                  {task.size}d
+                                </span>
+                              )}
+                              {task.goalTasks && task.goalTasks.length > 0 && (
+                                <span
+                                  className="text-xs px-2 py-0.5 rounded-full"
+                                  style={{
+                                    background: 'var(--gradient-subtle)',
+                                    color: 'var(--electric-pink)',
+                                  }}
+                                >
+                                  {task.goalTasks[0].goal?.title}
+                                </span>
+                              )}
+                            </div>
+                          </motion.button>
+                          <button
+                            className="more-button"
+                            aria-label={'Schedule ' + task.title}
+                            onClick={() => handleUnscheduledClick(task)}
+                          >
+                            <CalendarDays size={18} />
+                          </button>
                         </div>
-                      </motion.div>
-                    ))
-                  )}
-                </div>
-              </ScrollArea>
-            </div>
-          </SquircleCard>
-        </div>
+                      ))
+                    )}
+                  </div>
+                </ScrollArea>
+              </div>
+            </SquircleCard>
+          </div>
+        )}
       </div>
 
       {/* Reschedule Sheet */}
@@ -574,32 +529,22 @@ export const PlannerPage = () => {
         showTimePicker={viewMode === 'day'}
       />
 
-      {/* Tasks For Date Sheet */}
-      <TasksForDateSheet
-        isOpen={isDateModalOpen}
-        onClose={() => setIsDateModalOpen(false)}
-        date={selectedDate}
-        tasks={tasksForSelectedDate}
-        onTaskUpdated={refreshLocalTasks}
-        onAddTask={handleAddTaskForDate}
-      />
-
       {/* Task Edit Sheet */}
       <TaskEditSheet
         isOpen={isEditSheetOpen}
+        initialDate={slot?.date}
+        initialTime={slot?.time}
         onClose={() => {
+          setSlot(undefined);
           setIsEditSheetOpen(false);
-          setSelectedTask(null);
         }}
-        task={selectedTask}
         onSave={async () => {
           await refreshLocalTasks();
+          setSlot(undefined);
           setIsEditSheetOpen(false);
-          setSelectedTask(null);
-          setIsDateModalOpen(false);
         }}
         availableGoals={goals}
       />
-    </div>
+    </main>
   );
 };

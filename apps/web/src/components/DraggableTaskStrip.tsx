@@ -187,12 +187,12 @@ const DraggablePill = React.forwardRef<HTMLDivElement, DraggablePillProps>(
         }}
         whileHover={{
           scale: 1.05,
-          boxShadow: '0 2px 8px rgba(255, 140, 66, 0.2)',
+          boxShadow: '0 2px 8px rgba(17, 96, 79, 0.2)',
         }}
         whileDrag={{
           scale: 1.1,
           zIndex: 9999,
-          boxShadow: '0 8px 24px rgba(255, 140, 66, 0.5)',
+          boxShadow: '0 8px 24px rgba(17, 96, 79, 0.5)',
           rotate: 5,
         }}
         transition={{ type: 'spring', stiffness: 500, damping: 30 }}

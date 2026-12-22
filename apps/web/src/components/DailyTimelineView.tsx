@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, ChevronLeft, ChevronRight, Clock, GripVertical } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useToast } from '../contexts/ToastContext';
 import { useTaskContext } from '../contexts/TaskContext';
 import { Task } from '../types';
 import { parseLocalDate } from '../utils/dateUtils';
@@ -8,7 +9,7 @@ import { SquircleCard } from './SquircleCard';
 import { UnscheduledTaskStrip } from './UnscheduledTaskStrip';
 
 // ── Constants ──────────────────────────────────────────────────
-const HOUR_HEIGHT = 64; // px per hour
+const HOUR_HEIGHT = 88; // px per hour
 const SLOT_SNAP = 15; // minutes snap
 const DAY_START_HOUR = 0; // 12 AM
 const DAY_END_HOUR = 24; // 12 AM next day
@@ -32,7 +33,7 @@ const yToMinutes = (y: number): number => {
 };
 
 const minutesToTime = (totalMinutes: number): string => {
-  const clamped = Math.max(0, Math.min(totalMinutes, TOTAL_HOURS * 60));
+  const clamped = Math.max(0, Math.min(totalMinutes, TOTAL_HOURS * 60 - SLOT_SNAP));
   const minutes = DAY_START_HOUR * 60 + clamped;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
@@ -66,7 +67,7 @@ const getCategoryColor = (category?: string): string => {
     HOUSEHOLD: '#f97316',
     OTHER: '#6b7280',
   };
-  return colors[category || ''] || '#ff8c42';
+  return colors[category || ''] || '#11604f';
 };
 
 // ── Props ──────────────────────────────────────────────────────
@@ -74,6 +75,7 @@ interface DailyTimelineViewProps {
   date: Date;
   onDateChange: (date: Date) => void;
   onTaskClick: (task: Task) => void;
+  onTaskUpdated: () => Promise<void>;
   onCreateTask?: (date: Date, time: string) => void;
   unscheduledTasks: Task[];
   tasks: Task[];
@@ -85,10 +87,12 @@ export const DailyTimelineView = ({
   onDateChange,
   onTaskClick,
   onCreateTask,
+  onTaskUpdated,
   unscheduledTasks,
   tasks: allTasks,
 }: DailyTimelineViewProps) => {
-  const { updateTaskFields, scheduleTask } = useTaskContext();
+  const { showToast } = useToast();
+  const { updateTaskFields } = useTaskContext();
   const timelineRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [untimedPanelOpen, setUntimedPanelOpen] = useState(false);
@@ -100,16 +104,6 @@ export const DailyTimelineView = ({
     originalDuration: number;
     currentY: number;
   } | null>(null);
-
-  // Compute time from a Y coordinate relative to the timeline
-  const yToTime = useCallback((clientY: number): string => {
-    if (!timelineRef.current || !scrollRef.current) return '08:00';
-    const rect = timelineRef.current.getBoundingClientRect();
-    const scrollTop = scrollRef.current.scrollTop;
-    const relY = clientY - rect.top + scrollTop;
-    const totalMinutes = snapToGrid(yToMinutes(relY));
-    return minutesToTime(totalMinutes);
-  }, []);
 
   // Tasks for this day
   const dayTasks = useMemo(() => {
@@ -248,28 +242,28 @@ export const DailyTimelineView = ({
     const [origH, origM] = dragState.originalTime.split(':').map(Number);
     const origTotalMin = origH * 60 + origM;
 
-    if (dragState.type === 'move') {
-      const newTotalMin = Math.max(
-        DAY_START_HOUR * 60,
-        Math.min(origTotalMin + deltaMinutes, DAY_END_HOUR * 60 - 15)
-      );
-      const newH = Math.floor(newTotalMin / 60);
-      const newM = newTotalMin % 60;
-      const newTime = `${String(newH).padStart(2, '0')}:${String(newM).padStart(2, '0')}`;
-
-      if (newTime !== dragState.originalTime) {
-        await updateTaskFields(dragState.taskId, { scheduledTime: newTime });
-      }
-    } else {
-      // resize
-      const newDuration = Math.max(15, snapToGrid(dragState.originalDuration + deltaMinutes));
-      if (newDuration !== dragState.originalDuration) {
-        await updateTaskFields(dragState.taskId, { estimatedDurationMinutes: newDuration });
-      }
+    if (!deltaMinutes) {
+      setDragState(null);
+      return;
     }
-
-    setDragState(null);
-  }, [dragState, updateTaskFields]);
+    try {
+      const changes =
+        dragState.type === 'move'
+          ? { scheduledTime: minutesToTime(origTotalMin + deltaMinutes - DAY_START_HOUR * 60) }
+          : {
+              estimatedDurationMinutes: Math.max(
+                SLOT_SNAP,
+                snapToGrid(dragState.originalDuration + deltaMinutes)
+              ),
+            };
+      await updateTaskFields(dragState.taskId, changes);
+      await onTaskUpdated();
+    } catch {
+      showToast('Could not update the schedule.', 'error');
+    } finally {
+      setDragState(null);
+    }
+  }, [dragState, updateTaskFields, onTaskUpdated, showToast]);
 
   // ── Click empty slot to create task ──────────────────────────
   const handleTimelineClick = useCallback(
@@ -279,8 +273,8 @@ export const DailyTimelineView = ({
       if ((e.target as HTMLElement).closest('[data-task-block]')) return;
 
       const rect = timelineRef.current.getBoundingClientRect();
-      const scrollTop = scrollRef.current?.scrollTop || 0;
-      const relY = e.clientY - rect.top + scrollTop;
+      // The timeline's bounding box already moves with its scroll container.
+      const relY = e.clientY - rect.top;
       const totalMinutes = snapToGrid(yToMinutes(relY));
       const time = minutesToTime(totalMinutes);
       onCreateTask(date, time);
@@ -326,41 +320,31 @@ export const DailyTimelineView = ({
     <div className="flex flex-col md:flex-row h-full gap-3 relative min-h-0">
       {/* Timeline Section */}
       <div className="flex-1 flex flex-col min-h-0 relative max-h-full">
-        {/* Mobile Floating Button - Top Position */}
+        {/* Mobile untimed tasks */}
         {totalUntimedTasks > 0 && (
-          <div className="md:hidden fixed top-4 right-4 z-[60]">
+          <div className="md:hidden mb-3">
             <AnimatePresence mode="wait">
               {!untimedPanelOpen ? (
                 <motion.button
                   key="button"
                   onClick={() => setUntimedPanelOpen(true)}
-                  className="w-14 h-14 rounded-full shadow-lg flex items-center justify-center relative transition-transform active:scale-90"
+                  className="w-full h-11 gap-2 text-sm font-semibold text-white rounded-xl flex items-center justify-center"
                   style={{
                     background: 'var(--gradient-primary)',
-                    boxShadow: '0 6px 20px rgba(255, 140, 66, 0.4)',
+                    boxShadow: '0 6px 20px rgba(17, 96, 79, 0.4)',
                   }}
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   exit={{ scale: 0 }}
                   transition={{ type: 'spring', damping: 20, stiffness: 300 }}
                 >
-                  <Clock size={22} color="white" />
-                  {totalUntimedTasks > 0 && (
-                    <span
-                      className="absolute -top-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold"
-                      style={{
-                        background: '#ef4444',
-                        color: 'white',
-                      }}
-                    >
-                      {totalUntimedTasks}
-                    </span>
-                  )}
+                  <Clock size={17} />
+                  Untimed tasks ({totalUntimedTasks})<ChevronDown size={16} />
                 </motion.button>
               ) : (
                 <motion.div
                   key="panel"
-                  className="fixed top-4 right-4 w-[calc(100vw-2rem)] max-w-sm max-h-[50vh]"
+                  className="w-full"
                   initial={{ y: -20, opacity: 0, scale: 0.95 }}
                   animate={{ y: 0, opacity: 1, scale: 1 }}
                   exit={{ y: -20, opacity: 0, scale: 0.95 }}
@@ -384,7 +368,7 @@ export const DailyTimelineView = ({
                         <span
                           className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
                           style={{
-                            background: 'rgba(255, 140, 66, 0.15)',
+                            background: 'rgba(17, 96, 79, 0.15)',
                             color: 'var(--energizing-orange)',
                           }}
                         >
@@ -392,8 +376,9 @@ export const DailyTimelineView = ({
                         </span>
                       </div>
                       <button
+                        aria-label="Hide untimed tasks"
                         onClick={() => setUntimedPanelOpen(false)}
-                        className="p-1 rounded-lg hover:bg-gray-100 transition-colors"
+                        className="p-3 rounded-lg hover:bg-gray-100 transition-colors"
                       >
                         <ChevronDown size={16} style={{ color: 'var(--warm-gray)' }} />
                       </button>
@@ -460,8 +445,9 @@ export const DailyTimelineView = ({
         {/* Compact Day Navigation */}
         <div className="flex items-center gap-2 mb-3 flex-shrink-0">
           <button
+            aria-label="Previous day"
             onClick={() => navigateDay('prev')}
-            className="p-1 rounded-lg hover:bg-orange-50 transition-colors flex-shrink-0"
+            className="p-3 rounded-lg hover:bg-accent transition-colors flex-shrink-0"
             style={{ color: 'var(--energizing-orange)' }}
           >
             <ChevronLeft size={18} />
@@ -486,7 +472,7 @@ export const DailyTimelineView = ({
                 onClick={goToday}
                 className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold transition-colors"
                 style={{
-                  background: 'rgba(255, 140, 66, 0.1)',
+                  background: 'rgba(17, 96, 79, 0.1)',
                   color: 'var(--energizing-orange)',
                 }}
               >
@@ -495,8 +481,9 @@ export const DailyTimelineView = ({
             )}
           </div>
           <button
+            aria-label="Next day"
             onClick={() => navigateDay('next')}
-            className="p-1 rounded-lg hover:bg-orange-50 transition-colors flex-shrink-0"
+            className="p-3 rounded-lg hover:bg-accent transition-colors flex-shrink-0"
             style={{ color: 'var(--energizing-orange)' }}
           >
             <ChevronRight size={18} />
@@ -504,17 +491,18 @@ export const DailyTimelineView = ({
         </div>
 
         {/* Timeline */}
-        <SquircleCard className="flex-1 min-h-0 overflow-hidden">
+        <SquircleCard className="flex-1 min-h-0 overflow-hidden p-2">
           <div
             ref={scrollRef}
             className="h-full overflow-y-auto overflow-x-hidden"
-            style={{ scrollBehavior: 'smooth', maxHeight: 'calc(100vh - 264px)' }}
+            style={{ scrollBehavior: 'smooth', maxHeight: 'max(220px,calc(100dvh - 340px))' }}
           >
             <div
               ref={timelineRef}
               className="relative pt-3"
               style={{ height: TOTAL_HOURS * HOUR_HEIGHT + 12 }}
               onPointerMove={handlePointerMove}
+              onPointerCancel={() => setDragState(null)}
               onPointerUp={handlePointerUp}
               onClick={handleTimelineClick}
             >
@@ -530,9 +518,8 @@ export const DailyTimelineView = ({
                     <div
                       className="w-12 md:w-14 flex-shrink-0 text-right pr-2 select-none"
                       style={{
-                        fontSize: '10px',
+                        fontSize: '12px',
                         color: 'var(--warm-gray)',
-                        opacity: 0.7,
                         marginTop: '-2px',
                       }}
                     >
@@ -540,7 +527,7 @@ export const DailyTimelineView = ({
                     </div>
                     <div
                       className="flex-1 border-t"
-                      style={{ borderColor: 'rgba(255, 140, 66, 0.08)' }}
+                      style={{ borderColor: 'rgba(17, 96, 79, 0.08)' }}
                     />
                   </div>
                 );
@@ -556,7 +543,7 @@ export const DailyTimelineView = ({
                     style={{
                       top: y,
                       left: '3rem',
-                      borderColor: 'rgba(255, 140, 66, 0.04)',
+                      borderColor: 'rgba(17, 96, 79, 0.04)',
                       borderStyle: 'dashed',
                     }}
                   />
@@ -584,12 +571,20 @@ export const DailyTimelineView = ({
                   const isDragging = dragState?.taskId === task.id;
                   const color = getCategoryColor(task.category);
                   const duration = task.estimatedDurationMinutes || DEFAULT_DURATION;
-                  const isSmall = height < 40;
+                  const isSmall = height < 52;
 
                   return (
                     <motion.div
                       key={task.id}
                       data-task-block
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onTaskClick(task);
+                        }
+                      }}
                       className="absolute rounded-xl overflow-hidden group"
                       style={{
                         top: y,
@@ -640,7 +635,7 @@ export const DailyTimelineView = ({
                           />
                           <div className="min-w-0 flex-1">
                             <p
-                              className={`font-semibold truncate leading-tight ${isSmall ? 'text-[11px]' : 'text-xs'}`}
+                              className={`font-semibold truncate leading-tight ${isSmall ? 'text-xs' : 'text-sm'}`}
                               style={{ color: 'var(--deep-charcoal)' }}
                             >
                               {task.title}
@@ -657,7 +652,7 @@ export const DailyTimelineView = ({
                         </div>
 
                         {/* Duration indicator for taller blocks */}
-                        {!isSmall && duration > 30 && (
+                        {height > 70 && duration > 30 && (
                           <div className="flex items-center gap-1 mt-auto">
                             <Clock size={10} style={{ color: 'var(--warm-gray)', opacity: 0.6 }} />
                             <span
@@ -711,7 +706,7 @@ export const DailyTimelineView = ({
                 <span
                   className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
                   style={{
-                    background: 'rgba(255, 140, 66, 0.15)',
+                    background: 'rgba(17, 96, 79, 0.15)',
                     color: 'var(--energizing-orange)',
                   }}
                 >

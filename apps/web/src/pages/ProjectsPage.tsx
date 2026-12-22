@@ -5,6 +5,10 @@ import {
   CheckSquare,
   ChevronRight,
   Folder,
+  Search,
+  CircleCheck,
+  Play,
+  ListTodo,
   Lightbulb,
   Pencil,
   Plus,
@@ -35,7 +39,12 @@ type Project = { id: string; name: string; description: string | null };
 type Item = { id: string; title: string; projectId: string | null };
 const kinds = ['ideas', 'goals', 'tasks'] as const;
 type Kind = (typeof kinds)[number];
-type Items = Record<Kind, Item[]>;
+type ProjectTask = Item & {
+  isCompleted?: boolean;
+  isInProgress?: boolean;
+  completedAt?: string | null;
+};
+type Items = { goals: Item[]; ideas: Item[]; tasks: ProjectTask[] };
 const field = 'block min-h-11 min-w-0 w-full';
 const icons = { ideas: Lightbulb, goals: Target, tasks: CheckSquare };
 
@@ -81,9 +90,90 @@ function ProjectForm({
   );
 }
 
+function ProjectRecap({ tasks }: { tasks: ProjectTask[] }) {
+  const finished = tasks.filter((task) => task.isCompleted);
+  const last = finished
+    .filter((t): t is ProjectTask & { completedAt: string } => !!t.completedAt)
+    .sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt))[0];
+  const active = tasks.filter((task) => !task.isCompleted && task.isInProgress);
+  const pending = tasks.filter((task) => !task.isCompleted && !task.isInProgress);
+  const progress = tasks.length ? Math.round((finished.length / tasks.length) * 100) : 0;
+  return (
+    <section aria-label="Project recap" className="recap">
+      <div>
+        <h2>Project recap</h2>
+        {tasks.length ? (
+          <>
+            <p>
+              {finished.length} of {tasks.length} tasks completed
+            </p>
+            <span className="meter">
+              <span style={{ width: progress + '%' }} />
+            </span>
+          </>
+        ) : (
+          <p>Link a task below to track progress.</p>
+        )}
+      </div>
+      <div>
+        <h3>
+          <CircleCheck size={17} />
+          Last completed
+        </h3>
+        {last ? (
+          <>
+            <Link
+              aria-label={'Last completed: ' + last.title}
+              to={'/tasks/' + last.id + '#history'}
+            >
+              {last.title}
+            </Link>
+            <time dateTime={last.completedAt}>
+              {new Date(last.completedAt).toLocaleDateString(undefined, {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })}
+            </time>
+          </>
+        ) : (
+          <p>{finished.length ? 'No completion dates recorded.' : 'No completed tasks yet.'}</p>
+        )}
+      </div>
+      <div>
+        <h3>
+          {active.length ? (
+            <>
+              <Play size={16} />
+              In progress ({active.length})
+            </>
+          ) : (
+            <>
+              <ListTodo size={17} />
+              Up next
+            </>
+          )}
+        </h3>
+        {active.length || pending.length ? (
+          (active.length ? active : pending).slice(0, 2).map((task) => (
+            <Link key={task.id} aria-label={'Continue: ' + task.title} to={'/tasks/' + task.id}>
+              {task.title}
+            </Link>
+          ))
+        ) : (
+          <p>{tasks.length ? 'All linked tasks are done.' : 'No open tasks.'}</p>
+        )}
+        {!!active.length && <p>{pending.length} pending</p>}
+      </div>
+    </section>
+  );
+}
+
 function ProjectScreen({ id }: { id?: string }) {
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
+  const [managing, setManaging] = useState(false);
+  const [query, setQuery] = useState('');
   const [projects, setProjects] = useState<Project[]>([]);
   const [detail, setDetail] = useState<Project & Items>();
   const [items, setItems] = useState<Items>();
@@ -100,9 +190,9 @@ function ProjectScreen({ id }: { id?: string }) {
     let active = true;
     setLoading(true);
     Promise.all([
-      projectRequest<Project[]>(''),
+      !id || managing ? projectRequest<Project[]>('') : [],
       id ? projectRequest<Project & Items>('/' + id) : undefined,
-      id ? projectRequest<Items>('/items') : undefined,
+      id && managing ? projectRequest<Items>('/items') : undefined,
     ])
       .then(([list, project, options]) => {
         if (active) {
@@ -121,7 +211,7 @@ function ProjectScreen({ id }: { id?: string }) {
     return () => {
       active = false;
     };
-  }, [id, version]);
+  }, [id, version, managing]);
   async function run(change: () => Promise<void>) {
     setBusy(true);
     setError('');
@@ -153,26 +243,24 @@ function ProjectScreen({ id }: { id?: string }) {
       setSelected((current) => ({ ...current, [kind]: '' }));
     });
   }
+  const visible = projects.filter((p) =>
+    [p.name, p.description].some((value) =>
+      value?.toLowerCase().includes(query.trim().toLowerCase())
+    )
+  );
   return (
-    <main className="mx-auto max-w-4xl space-y-6 pt-6 pb-20 text-[var(--deep-charcoal)]">
-      {id && (
-        <Link
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold hover:underline"
-          to="/projects"
-        >
-          <ArrowLeft size={16} />
-          All projects
-        </Link>
-      )}
-      <header className="flex flex-wrap items-start justify-between gap-4 px-1">
-        <div className="min-w-0 flex-1">
-          <h1 className="break-words font-display text-3xl font-bold">
-            {id ? detail?.name || 'Project' : 'Projects'}
-          </h1>
-          {detail?.description && (
-            <p className="mt-2 break-words text-[var(--warm-gray)]">{detail.description}</p>
-          )}
-        </div>
+    <main className="page-stack">
+      <header className="toolbar">
+        {id && (
+          <Link
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold hover:underline"
+            to="/projects"
+          >
+            <ArrowLeft size={16} />
+            All projects
+          </Link>
+        )}
+        {!id && <h1>Projects</h1>}
         {(!id || detail) && (
           <Dialog open={editing} onOpenChange={setEditing}>
             <DialogTrigger asChild>
@@ -200,6 +288,16 @@ function ProjectScreen({ id }: { id?: string }) {
           </Dialog>
         )}
       </header>
+      {detail && (
+        <div className="space-y-2">
+          <h1 className="break-words">{detail.name}</h1>
+          {detail.description && (
+            <p className="break-words whitespace-pre-wrap text-muted-foreground">
+              {detail.description}
+            </p>
+          )}
+        </div>
+      )}
       {error && !editing && (
         <Alert variant="destructive" className="rounded-2xl border-2">
           <AlertCircle className="h-5 w-5" />
@@ -230,133 +328,165 @@ function ProjectScreen({ id }: { id?: string }) {
               No projects yet.
             </SquircleCard>
           )}
-          <ul className="grid gap-4 sm:grid-cols-2">
-            {projects.map((p) => (
+          {projects.length > 0 && (
+            <label className="search-box">
+              <Search size={18} />
+              <input
+                type="search"
+                aria-label="Search projects"
+                placeholder="Search projects"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+          )}
+          {!!projects.length && !visible.length && <p role="status">No matching projects.</p>}
+          <ul className="card-grid">
+            {visible.map((p) => (
               <li key={p.id}>
-                <Link
-                  className="block h-full rounded-[var(--radius-squircle-lg)] focus-visible:ring-2"
-                  to={'/projects/' + p.id}
-                >
-                  <SquircleCard className="flex h-full items-center gap-4">
-                    <Folder aria-hidden className="shrink-0 text-[var(--energizing-orange)]" />
-                    <div className="min-w-0 flex-1">
-                      <span className="break-words font-display text-lg font-bold">{p.name}</span>
-                      {p.description && (
-                        <p className="line-clamp-2 break-words text-sm text-[var(--warm-gray)]">
-                          {p.description}
-                        </p>
-                      )}
-                    </div>
-                    <ChevronRight aria-hidden size={16} />
-                  </SquircleCard>
+                <Link className="surface project-card" to={'/projects/' + p.id}>
+                  <span className="goal-symbol">
+                    <Folder size={21} />
+                  </span>
+                  <ChevronRight aria-hidden size={18} />
+                  <h2>{p.name}</h2>
+                  {p.description && <p className="line-clamp-3">{p.description}</p>}
                 </Link>
               </li>
             ))}
           </ul>
         </>
       ) : (
-        detail &&
-        items && (
+        detail && (
           <>
-            {kinds.map((kind) => {
-              const Icon = icons[kind];
-              const available = items[kind].filter((item) => item.projectId !== id);
-              return (
-                <section aria-labelledby={'section-' + kind} key={kind}>
-                  <SquircleCard className="space-y-3">
-                    <div className="flex items-center gap-2.5">
-                      <Icon size={20} aria-hidden className="text-[var(--energizing-orange)]" />
-                      <h2
-                        id={'section-' + kind}
-                        className="font-display text-xl font-bold capitalize"
-                      >
-                        {kind}
-                      </h2>
-                      <span className="rounded-full bg-[var(--light-peach)] px-2 py-0.5 text-xs font-semibold">
-                        {detail[kind].length}
-                      </span>
-                    </div>
-                    {detail[kind].length === 0 && (
-                      <p className="text-sm text-[var(--warm-gray)]">No linked {kind}.</p>
-                    )}
-                    <ul className="divide-y divide-[var(--card-border)]">
-                      {detail[kind].map((item) => (
-                        <li key={item.id} className="flex items-center justify-between gap-3">
-                          <Link
-                            className="min-w-0 break-words py-3 font-medium text-[var(--energizing-orange)] underline underline-offset-4"
-                            to={'/' + kind + '/' + item.id}
-                          >
-                            {item.title}
-                          </Link>
-                          <Button
-                            variant="ghost"
-                            className="min-h-11 rounded-xl text-[var(--warm-gray)]"
-                            disabled={busy}
-                            onClick={() => assign(kind, item, null)}
-                            aria-label={'Unlink ' + item.title}
-                          >
-                            Unlink
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                    <form
-                      className="flex items-center gap-2 border-t border-[var(--card-border)] pt-3"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const item = items[kind].find((i) => i.id === selected[kind]);
-                        if (item) assign(kind, item, detail.id);
-                      }}
-                    >
-                      <Select
-                        value={selected[kind]}
-                        onValueChange={(value) =>
-                          setSelected((current) => ({ ...current, [kind]: value }))
-                        }
-                        disabled={busy || available.length === 0}
-                      >
-                        <SelectTrigger
-                          aria-label={'Choose from existing ' + kind}
-                          className="h-12 min-w-0 flex-1 rounded-xl border-2 border-[var(--card-border)] bg-white/80 px-4 text-base text-[var(--deep-charcoal)]"
+            <ProjectRecap tasks={detail.tasks} />
+            <div className="toolbar">
+              <h2>Linked work</h2>
+              <Button
+                variant="outline"
+                className="min-h-11"
+                aria-pressed={managing}
+                disabled={busy}
+                onClick={() => setManaging(!managing)}
+              >
+                {managing ? 'Done' : 'Manage links'}
+              </Button>
+            </div>
+            <div className="project-columns">
+              {kinds.map((kind) => {
+                const Icon = icons[kind];
+                const available = items?.[kind].filter((item) => item.projectId !== id) ?? [];
+                return (
+                  <section className="min-w-0" aria-labelledby={'section-' + kind} key={kind}>
+                    <SquircleCard className="space-y-3">
+                      <div className="flex items-center gap-2.5">
+                        <Icon size={20} aria-hidden className="text-[var(--energizing-orange)]" />
+                        <h2
+                          id={'section-' + kind}
+                          className="font-display text-xl font-bold capitalize"
                         >
-                          <SelectValue
-                            placeholder={
-                              available.length
-                                ? 'Choose from existing ' + kind
-                                : 'No available ' + kind
-                            }
-                          />
-                        </SelectTrigger>
-                        <SelectContent className="w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-2rem)] rounded-xl border-[var(--card-border)] bg-white text-[var(--deep-charcoal)]">
-                          {available.map((i) => (
-                            <SelectItem
-                              key={i.id}
-                              value={i.id}
-                              className="min-h-11 rounded-lg text-sm focus:bg-[var(--light-peach)]"
+                          {kind}
+                        </h2>
+                        <span className="rounded-full bg-[var(--light-peach)] px-2 py-0.5 text-xs font-semibold">
+                          {detail[kind].length}
+                        </span>
+                      </div>
+                      {detail[kind].length === 0 && (
+                        <p className="text-sm text-[var(--warm-gray)]">No linked {kind}.</p>
+                      )}
+                      <ul className="divide-y divide-[var(--card-border)]">
+                        {detail[kind].map((item: ProjectTask) => (
+                          <li key={item.id} className="flex items-center justify-between gap-3">
+                            <Link
+                              className="min-w-0 flex-1 break-words py-3 text-sm font-semibold hover:text-primary hover:underline underline-offset-4"
+                              aria-label={item.title}
+                              to={'/' + kind + '/' + item.id}
                             >
-                              {i.title}
-                              {i.projectId
-                                ? ' (move from ' +
-                                  projects.find((p) => p.id === i.projectId)?.name +
-                                  ')'
-                                : ''}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <Button
-                        disabled={busy || !selected[kind]}
-                        type="submit"
-                        variant="outline"
-                        className="min-h-11 rounded-2xl"
-                      >
-                        Link
-                      </Button>
-                    </form>
-                  </SquircleCard>
-                </section>
-              );
-            })}
+                              {item.title}
+                              {kind === 'tasks' && (
+                                <span className="block text-xs font-medium text-muted-foreground">
+                                  {item.isCompleted
+                                    ? 'Completed'
+                                    : item.isInProgress
+                                      ? 'In progress'
+                                      : 'Pending'}
+                                </span>
+                              )}
+                            </Link>
+                            {managing && (
+                              <Button
+                                variant="ghost"
+                                className="min-h-11 rounded-xl text-[var(--warm-gray)]"
+                                disabled={busy}
+                                onClick={() => assign(kind, item, null)}
+                                aria-label={'Unlink ' + item.title}
+                              >
+                                Unlink
+                              </Button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                      {managing && items && (
+                        <form
+                          className="flex items-center gap-2 border-t border-[var(--card-border)] pt-3"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const item = items[kind].find((i) => i.id === selected[kind]);
+                            if (item) assign(kind, item, detail.id);
+                          }}
+                        >
+                          <Select
+                            value={selected[kind]}
+                            onValueChange={(value) =>
+                              setSelected((current) => ({ ...current, [kind]: value }))
+                            }
+                            disabled={busy || available.length === 0}
+                          >
+                            <SelectTrigger
+                              aria-label={'Choose from existing ' + kind}
+                              className="h-11 min-w-0 flex-1 rounded-xl border border-[var(--card-border)] bg-white px-3 text-sm text-[var(--deep-charcoal)]"
+                            >
+                              <SelectValue
+                                placeholder={
+                                  available.length
+                                    ? 'Choose from existing ' + kind
+                                    : 'No available ' + kind
+                                }
+                              />
+                            </SelectTrigger>
+                            <SelectContent className="w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-2rem)] rounded-xl border-[var(--card-border)] bg-white text-[var(--deep-charcoal)]">
+                              {available.map((i) => (
+                                <SelectItem
+                                  key={i.id}
+                                  value={i.id}
+                                  className="min-h-11 rounded-lg break-all text-sm focus:bg-[var(--light-peach)]"
+                                >
+                                  {i.title}
+                                  {i.projectId
+                                    ? ' (move from ' +
+                                      projects.find((p) => p.id === i.projectId)?.name +
+                                      ')'
+                                    : ''}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Button
+                            disabled={busy || !selected[kind]}
+                            type="submit"
+                            variant="outline"
+                            className="min-h-11 rounded-xl"
+                          >
+                            Link
+                          </Button>
+                        </form>
+                      )}
+                    </SquircleCard>
+                  </section>
+                );
+              })}
+            </div>
           </>
         )
       )}

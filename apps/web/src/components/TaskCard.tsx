@@ -1,12 +1,25 @@
 import { formatScheduledDate, formatTimestamp } from '@goal-tracker/shared';
 import { format } from 'date-fns';
-import { Calendar, CalendarOff, Check, Edit2, History, LinkIcon, MoreVertical, Trash2 } from 'lucide-react';
+import {
+  Calendar,
+  CalendarOff,
+  Check,
+  Edit2,
+  History,
+  LinkIcon,
+  MoreHorizontal,
+  Clock3,
+  Target,
+  Flag,
+  Trash2,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { taskApi } from '../api';
 import { useToast } from '../contexts/ToastContext';
 import { Goal, Task, TaskCategory } from '../types';
 import { parseLocalDate } from '../utils/dateUtils';
-import { SquircleCard } from './SquircleCard';
+
 import { TaskEditSheet } from './TaskEditSheet';
 import { Button } from './ui/button';
 import { CustomCalendar } from './ui/custom-calendar';
@@ -28,27 +41,14 @@ interface TaskCardProps {
   task: Task;
   availableGoals?: Goal[];
   showActions?: boolean;
+  today?: boolean;
+  details?: boolean;
   onTaskUpdated?: () => void;
   /** When provided, shows an "Unlink" option in the menu (useful when goalTasks isn't populated on the task). */
   onUnlink?: () => void;
 }
 
 // ── Helpers ────────────────────────────────────────────────────
-const getCategoryIcon = (category?: TaskCategory): string => {
-  if (!category) return '📝';
-  const iconMap: Record<TaskCategory, string> = {
-    WORK: '💼',
-    PERSONAL: '👤',
-    HEALTH: '🏃',
-    LEARNING: '📚',
-    FINANCE: '💰',
-    SOCIAL: '👥',
-    HOUSEHOLD: '🏠',
-    OTHER: '📌',
-  };
-  return iconMap[category] || '📝';
-};
-
 const getCategoryLabel = (category?: TaskCategory): string => {
   if (!category) return '';
   const labelMap: Record<TaskCategory, string> = {
@@ -64,27 +64,31 @@ const getCategoryLabel = (category?: TaskCategory): string => {
   return labelMap[category] || '';
 };
 
-const formatDuration = (minutes?: number): string => {
-  if (!minutes) return '';
-  if (minutes >= 1440) {
-    const days = minutes / 1440;
-    return `${days} ${days === 1 ? 'day' : 'days'}`;
-  } else if (minutes >= 60) {
-    const hours = minutes / 60;
-    return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
-  }
-  return `${minutes} min`;
-};
+export function formatDuration(minutes: number): string {
+  if (minutes % 1440 === 0) return minutes / 1440 + (minutes === 1440 ? ' day' : ' days');
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (!hours) return rest + ' min';
+  return rest ? hours + ' hr ' + rest + ' min' : hours + (hours === 1 ? ' hour' : ' hours');
+}
+export function formatTaskTime(time?: string) {
+  return time && /^([01]\d|2[0-3]):[0-5]\d/.test(time)
+    ? format(new Date('2000-01-01T' + time.slice(0, 5)), 'h:mm a')
+    : undefined;
+}
 
 // ── Component ──────────────────────────────────────────────────
 export const TaskCard = ({
   task,
   availableGoals = [],
   showActions = true,
+  today = false,
+  details = false,
   onTaskUpdated,
   onUnlink,
 }: TaskCardProps) => {
   const { showToast } = useToast();
+  const navigate = useNavigate();
   const [isRescheduleOpen, setIsRescheduleOpen] = useState(false);
   const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
@@ -99,13 +103,15 @@ export const TaskCard = ({
     }
   }, [task?.isCompleted]);
 
-  useEffect(() => { setInProgress(task?.isInProgress ?? false); }, [task?.isInProgress]);
+  useEffect(() => {
+    setInProgress(task?.isInProgress ?? false);
+  }, [task?.isInProgress]);
 
   if (!task) return null;
 
   const isCompleted = optimisticCompleted;
   const isBusy = isLoading || isToggling;
-  const categoryIcon = getCategoryIcon(task.category);
+  const time = formatTaskTime(task.scheduledTime);
   const hasSchedule = !!task.scheduledDate;
   const linkedGoals = task.goalTasks?.filter((gt) => gt.goal) || [];
 
@@ -118,11 +124,16 @@ export const TaskCard = ({
     try {
       const updated = await taskApi.setInProgress(task.id, !inProgress);
       setInProgress(updated.isInProgress ?? false);
-      showToast(updated.isInProgress ? 'Task marked in progress' : 'Task marked pending', 'success');
+      showToast(
+        updated.isInProgress ? 'Task marked in progress' : 'Task marked pending',
+        'success'
+      );
       notify();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to update task', 'error');
-    } finally { setIsLoading(false); }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleToggle = async (e: React.MouseEvent) => {
@@ -139,10 +150,7 @@ export const TaskCard = ({
     try {
       await taskApi.toggleComplete(task.id);
       if (next) setInProgress(false);
-      showToast(
-        next ? '✓ Task marked completed!' : '↺ Task marked incomplete',
-        'success'
-      );
+      showToast(next ? '✓ Task marked completed!' : '↺ Task marked incomplete', 'success');
       notify();
     } catch (err) {
       // 2. Rollback on error
@@ -217,7 +225,8 @@ export const TaskCard = ({
       await taskApi.deleteTask(task.id, goalIds);
       setIsDeleteConfirmOpen(false);
       showToast('Task deleted', 'info');
-      notify();
+      if (details) navigate('/tasks', { replace: true });
+      else notify();
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : 'Failed to delete task';
       showToast(`✗ ${errMsg}`, 'error');
@@ -234,89 +243,96 @@ export const TaskCard = ({
 
   return (
     <>
-      <SquircleCard
-        style={{
-          background: isCompleted
-            ? 'linear-gradient(135deg, rgba(240, 249, 244, 1) 0%, rgba(240, 249, 244, 1) 100%)'
-            : 'linear-gradient(135deg, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 1) 100%)',
-          border: isCompleted
-            ? '2px solid rgba(34, 197, 94, 0.1)'
-            : '2px solid rgba(255, 140, 66, 0.05)',
-          opacity: isLoading ? 0.6 : 1,
-          transition: 'opacity 0.2s',
-        }}
-        className="p-2 hover:shadow-lg flex items-center justify-between transition-all"
+      <article
+        className={details ? 'task-row task-heading' : 'task-row'}
+        data-complete={isCompleted}
+        aria-busy={isBusy}
       >
-        <div className="flex items-center gap-3 flex-1 min-w-0">
-          {/* Icon */}
-          <div
-            className="w-10 h-10 flex-shrink-0 rounded-xl flex items-center justify-center text-xl"
-            style={{
-              background: isCompleted ? 'rgba(255, 255, 255, 0.8)' : 'rgba(255, 140, 66, 0.1)',
-              color: isCompleted ? undefined : 'var(--energizing-orange)',
-              opacity: isCompleted ? 0.6 : 1,
-            }}
-          >
-            {categoryIcon}
-          </div>
-
-          {/* Content – tap to edit */}
-          <button
-            onClick={() => setIsEditSheetOpen(true)}
-            className="flex-1 min-w-0 text-left transition-opacity hover:opacity-70"
-          >
-            <div
-              className={`font-semibold text-sm truncate ${isCompleted ? 'line-through' : ''}`}
-              style={{
-                color: isCompleted ? 'var(--warm-gray)' : 'var(--deep-charcoal)',
-                textDecorationColor: isCompleted ? '#22C55E' : undefined,
-              }}
-            >
-              {task.title}
-            </div>
-            {(task.category ||
-              task.estimatedDurationMinutes ||
-              (task.goalTasks && task.goalTasks.length > 0)) && (
-              <div className="text-xs mt-0.5" style={{ color: 'var(--warm-gray)' }}>
-                {task.category && getCategoryLabel(task.category)}
-                {task.category &&
-                  (task.estimatedDurationMinutes ||
-                    (task.goalTasks && task.goalTasks.length > 0)) &&
-                  ' · '}
-                {task.estimatedDurationMinutes && formatDuration(task.estimatedDurationMinutes)}
-                {task.estimatedDurationMinutes &&
-                  task.goalTasks &&
-                  task.goalTasks.length > 0 &&
-                  ' · '}
-                {task.goalTasks && task.goalTasks.length > 0 && '🎯'}
-              </div>
+        <button
+          className="task-toggle"
+          onClick={handleToggle}
+          disabled={isBusy}
+          aria-description={task.title}
+          aria-label={isCompleted ? 'Mark incomplete' : 'Mark complete'}
+          title={task.title}
+        >
+          <span>
+            {isToggling ? (
+              <Spinner className="size-3.5" />
+            ) : (
+              isCompleted && <Check size={14} strokeWidth={3} />
             )}
-            <div className="flex items-center gap-2 mt-1 flex-wrap">
-              {!isCompleted && inProgress && <span className="text-xs px-2 py-0.5 rounded-full bg-orange-100 text-orange-800">In progress</span>}
-              {isCompleted && task.completedAt ? (
-                <span
-                  className="text-xs px-2 py-0.5 rounded-full"
-                  style={{ background: 'rgba(34, 197, 94, 0.1)', color: '#22C55E' }}
-                >
-                  ✓ {formatTimestamp(task.completedAt)}
-                </span>
-              ) : (
-                task.scheduledDate && (
-                  <span
-                    className="text-xs px-2 py-0.5 rounded-full"
-                    style={{
-                      background: 'rgba(255, 140, 66, 0.1)',
-                      color: 'var(--energizing-orange)',
-                    }}
-                  >
-                    📅 {formatScheduledDate(task.scheduledDate)}
+          </span>
+        </button>
+        {details ? (
+          <div className="task-copy">
+            <span className="text-sm font-semibold text-primary">
+              {isCompleted ? 'Completed' : inProgress ? 'In progress' : 'Pending'}
+            </span>
+            <h1>{task.title}</h1>
+          </div>
+        ) : (
+          <Link className="task-copy" to={'/tasks/' + encodeURIComponent(task.id)}>
+            <strong>{task.title}</strong>
+            <span className="task-meta">
+              {!isCompleted && inProgress && <span className="status-started">In progress</span>}
+              {!today &&
+                (isCompleted && task.completedAt ? (
+                  <span>
+                    <Check size={13} />
+                    {formatTimestamp(task.completedAt)}
                   </span>
-                )
+                ) : task.scheduledDate ? (
+                  <span>
+                    <Calendar size={13} />
+                    {formatScheduledDate(task.scheduledDate)}
+                  </span>
+                ) : (
+                  <span>Unscheduled</span>
+                ))}
+              {time && (
+                <span>
+                  <Clock3 size={13} />
+                  {time}
+                </span>
               )}
-            </div>
-          </button>
-        </div>
-
+              {!!task.estimatedDurationMinutes && (
+                <span>{formatDuration(task.estimatedDurationMinutes)}</span>
+              )}
+              {task.category && (
+                <span className="category" data-category={task.category}>
+                  {getCategoryLabel(task.category)}
+                </span>
+              )}
+              {linkedGoals.length > 0 && (
+                <span>
+                  <Target size={13} />
+                  {linkedGoals[0].goal?.title || 'Linked goal'}
+                  {linkedGoals.length > 1 && ' +' + (linkedGoals.length - 1)}
+                </span>
+              )}
+            </span>
+          </Link>
+        )}
+        {details && (
+          <Button variant="outline" className="min-h-11" onClick={() => setIsEditSheetOpen(true)}>
+            <Edit2 />
+            Edit task
+          </Button>
+        )}
+        {!details && !isCompleted && task.priority && (
+          <span
+            className="priority"
+            data-priority={task.priority}
+            title={task.priority.toLowerCase() + ' priority'}
+          >
+            <Flag
+              size={15}
+              fill="currentColor"
+              aria-label={task.priority.toLowerCase() + ' priority'}
+            />
+          </span>
+        )}
         {/* ··· Menu */}
         {showActions && (
           <DropdownMenu>
@@ -324,18 +340,10 @@ export const TaskCard = ({
               <button
                 disabled={isBusy}
                 aria-label="Task actions"
-                className={`flex-shrink-0 flex items-center justify-center transition-all mr-2 ${
-                  isBusy ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110'
-                }`}
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '10px',
-                  background: 'rgba(255, 140, 66, 0.08)',
-                  color: 'var(--warm-gray)',
-                }}
+                aria-description={task.title}
+                className="more-button"
               >
-                <MoreVertical size={18} />
+                <MoreHorizontal size={19} />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
@@ -344,13 +352,17 @@ export const TaskCard = ({
                 <span>Edit</span>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <a href={`/tasks/${encodeURIComponent(task.id)}#history`}>
+                <Link to={`/tasks/${encodeURIComponent(task.id)}#history`}>
                   <History size={14} />
                   <span>Change history</span>
-                </a>
+                </Link>
               </DropdownMenuItem>
 
-              {!isCompleted && <DropdownMenuItem onClick={handleInProgress} disabled={isBusy}>{inProgress ? 'Mark pending' : 'Mark in progress'}</DropdownMenuItem>}
+              {!isCompleted && (
+                <DropdownMenuItem onClick={handleInProgress} disabled={isBusy}>
+                  {inProgress ? 'Mark pending' : 'Mark in progress'}
+                </DropdownMenuItem>
+              )}
 
               {!isCompleted && (
                 <DropdownMenuItem onClick={() => setIsRescheduleOpen(true)} disabled={isBusy}>
@@ -422,36 +434,7 @@ export const TaskCard = ({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-
-        {/* Toggle Complete */}
-        <button
-          onClick={handleToggle}
-          disabled={isBusy}
-          aria-label={isCompleted ? 'Mark incomplete' : 'Mark complete'}
-          className={`flex-shrink-0 flex items-center justify-center transition-all ${
-            isBusy
-              ? 'opacity-60 cursor-not-allowed'
-              : 'hover:scale-110 active:scale-95'
-          }`}
-          style={{
-            width: '44px',
-            height: '44px',
-            borderRadius: '50%',
-            background: isCompleted ? '#22C55E' : 'transparent',
-            border: isCompleted ? 'none' : '2px solid var(--card-border)',
-          }}
-        >
-          {isToggling ? (
-            <Spinner
-              className="w-5 h-5"
-              style={{ color: isCompleted ? 'white' : 'var(--energizing-orange)' }}
-            />
-          ) : isCompleted ? (
-            <Check size={24} color="white" strokeWidth={3} />
-          ) : null}
-        </button>
-      </SquircleCard>
-
+      </article>
       {/* ── Reschedule Calendar Dialog ── */}
       <Dialog open={isRescheduleOpen} onOpenChange={setIsRescheduleOpen}>
         <DialogContent
@@ -516,13 +499,15 @@ export const TaskCard = ({
       </Dialog>
 
       {/* ── Edit Sheet ── */}
-      <TaskEditSheet
-        isOpen={isEditSheetOpen}
-        onClose={() => setIsEditSheetOpen(false)}
-        task={task}
-        onSave={handleEditSave}
-        availableGoals={availableGoals}
-      />
+      {isEditSheetOpen && (
+        <TaskEditSheet
+          isOpen={isEditSheetOpen}
+          onClose={() => setIsEditSheetOpen(false)}
+          task={task}
+          onSave={handleEditSave}
+          availableGoals={availableGoals}
+        />
+      )}
     </>
   );
 };

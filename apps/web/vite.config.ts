@@ -19,7 +19,7 @@ export default defineConfig({
         short_name: 'Goals',
         description: 'Track and manage your goals, tasks, and progress',
         start_url: '/',
-        theme_color: '#4f46e5',
+        theme_color: '#11604f',
         background_color: '#ffffff',
         display: 'standalone',
         icons: [
@@ -34,34 +34,6 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
         runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts-cache',
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
-              },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'gstatic-fonts-cache',
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
-              },
-            },
-          },
           {
             urlPattern: /^http:\/\/localhost:3000\/api\/(?!ideas(?:[/?]|$)).*/i,
             handler: 'NetworkFirst',

@@ -229,7 +229,7 @@ export const RescheduleSheet = ({
                           color: selectedTime === fullHour ? 'white' : 'var(--deep-charcoal)',
                           boxShadow:
                             selectedTime === fullHour
-                              ? '0 2px 8px rgba(255, 140, 66, 0.3)'
+                              ? '0 2px 8px rgba(17, 96, 79, 0.3)'
                               : 'none',
                         }}
                       >
@@ -245,7 +245,7 @@ export const RescheduleSheet = ({
                           color: selectedTime === halfHour ? 'white' : 'var(--deep-charcoal)',
                           boxShadow:
                             selectedTime === halfHour
-                              ? '0 2px 8px rgba(255, 140, 66, 0.3)'
+                              ? '0 2px 8px rgba(17, 96, 79, 0.3)'
                               : 'none',
                         }}
                       >

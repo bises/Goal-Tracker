@@ -17,11 +17,11 @@ interface GoalEditSheetProps {
   parentGoal?: Goal | null;
 }
 
-const SCOPE_OPTIONS: { value: GoalScope; label: string; icon: string }[] = [
-  { value: 'STANDALONE', label: 'Standalone', icon: '🎯' },
-  { value: 'YEARLY', label: 'Yearly', icon: '📅' },
-  { value: 'MONTHLY', label: 'Monthly', icon: '🗓️' },
-  { value: 'WEEKLY', label: 'Weekly', icon: '📆' },
+const SCOPE_OPTIONS: { value: GoalScope; label: string }[] = [
+  { value: 'STANDALONE', label: 'Standalone' },
+  { value: 'YEARLY', label: 'Yearly' },
+  { value: 'MONTHLY', label: 'Monthly' },
+  { value: 'WEEKLY', label: 'Weekly' },
 ];
 
 const SCOPE_HIERARCHY: GoalScope[] = ['YEARLY', 'MONTHLY', 'WEEKLY'];
@@ -174,10 +174,10 @@ export const GoalEditSheet = ({
       }}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 bg-black/60" />
+        <Drawer.Overlay className="fixed inset-0 bg-black/60" style={{zIndex:"var(--z-modal-backdrop)"}} />
         <Drawer.Content
           className="fixed bottom-0 left-0 right-0 flex flex-col rounded-t-[24px] overflow-hidden"
-          style={{ background: 'var(--card-bg)', ...drawerStyle('90dvh') }}
+          style={{ zIndex:'var(--z-modal)', background: 'var(--card-bg)', ...drawerStyle('90dvh') }}
           aria-describedby="goal-edit-description"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
@@ -264,7 +264,7 @@ export const GoalEditSheet = ({
                   <SelectContent>
                     {SCOPE_OPTIONS.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
-                        {option.icon} {option.label}
+                        {option.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -442,14 +442,14 @@ export const GoalEditSheet = ({
 
           {/* Footer Actions */}
           <div
-            className={`px-6 border-t flex gap-3 flex-shrink-0 ${isKeyboardOpen ? 'py-2' : 'py-4 pb-20'}`}
+            className={`px-6 border-t flex gap-3 flex-shrink-0 ${isKeyboardOpen ? 'py-2' : 'py-4 pb-6'}`}
             style={{ borderColor: 'var(--card-border)', background: 'var(--card-bg)' }}
           >
             <Button
               type="button"
               variant="outline"
               onClick={handleClose}
-              className={`flex-1 ${isKeyboardOpen ? 'h-9 text-sm' : ''}`}
+              className={`flex-1 min-h-11 ${isKeyboardOpen ? 'h-9 text-sm' : ''}`}
               disabled={isSubmitting}
             >
               Cancel
@@ -457,7 +457,7 @@ export const GoalEditSheet = ({
             <Button
               type="button"
               onClick={handleSubmit}
-              className={`flex-1 ${isKeyboardOpen ? 'h-9 text-sm' : ''}`}
+              className={`flex-1 min-h-11 ${isKeyboardOpen ? 'h-9 text-sm' : ''}`}
               disabled={isSubmitting}
             >
               {isSubmitting ? 'Saving...' : isEditMode ? 'Save Changes' : 'Create Goal'}

@@ -57,15 +57,15 @@ const SegmentedControl = <T extends string>({
 };
 
 // ─── Category Pill Group ────────────────────────────────────────────────────
-const CATEGORY_OPTIONS: { value: TaskCategory; emoji: string; label: string }[] = [
-  { value: 'WORK', emoji: '💼', label: 'Work' },
-  { value: 'PERSONAL', emoji: '👤', label: 'Personal' },
-  { value: 'HEALTH', emoji: '🏃', label: 'Health' },
-  { value: 'LEARNING', emoji: '📚', label: 'Learning' },
-  { value: 'FINANCE', emoji: '💰', label: 'Finance' },
-  { value: 'SOCIAL', emoji: '👥', label: 'Social' },
-  { value: 'HOUSEHOLD', emoji: '🏠', label: 'Home' },
-  { value: 'OTHER', emoji: '📌', label: 'Other' },
+const CATEGORY_OPTIONS: { value: TaskCategory; label: string }[] = [
+  { value: 'WORK', label: 'Work' },
+  { value: 'PERSONAL', label: 'Personal' },
+  { value: 'HEALTH', label: 'Health' },
+  { value: 'LEARNING', label: 'Learning' },
+  { value: 'FINANCE', label: 'Finance' },
+  { value: 'SOCIAL', label: 'Social' },
+  { value: 'HOUSEHOLD', label: 'Home' },
+  { value: 'OTHER', label: 'Other' },
 ];
 
 const CategoryPills = ({
@@ -83,14 +83,14 @@ const CategoryPills = ({
           key={cat.value}
           type="button"
           onClick={() => onChange(isActive ? '' : cat.value)}
-          className="px-3 py-1.5 rounded-full text-sm font-medium transition-colors border"
+          className="px-3 py-2 rounded-xl text-sm font-medium transition-colors border"
           style={{
             background: isActive ? 'var(--energizing-orange)' : 'white',
             color: isActive ? 'white' : 'var(--deep-charcoal)',
             borderColor: isActive ? 'var(--energizing-orange)' : 'var(--card-border)',
           }}
         >
-          {cat.emoji} {cat.label}
+          {cat.label}
         </button>
       );
     })}
@@ -99,9 +99,9 @@ const CategoryPills = ({
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 const PRIORITY_OPTIONS: SegmentOption<TaskPriority>[] = [
-  { value: 'HIGH', label: '🔴 High' },
-  { value: 'MEDIUM', label: '🟡 Med' },
-  { value: 'LOW', label: '🟢 Low' },
+  { value: 'HIGH', label: 'High' },
+  { value: 'MEDIUM', label: 'Medium' },
+  { value: 'LOW', label: 'Low' },
 ];
 
 const DURATION_UNIT_OPTIONS: SegmentOption<'minutes' | 'hours' | 'days'>[] = [
@@ -115,6 +115,8 @@ interface TaskEditSheetProps {
   isOpen: boolean;
   onClose: () => void;
   task?: Task | null;
+  initialDate?: string;
+  initialTime?: string;
   onSave?: () => void;
   availableGoals?: Goal[];
 }
@@ -131,6 +133,8 @@ export const TaskEditSheet = ({
   isOpen,
   onClose,
   task,
+  initialDate,
+  initialTime,
   onSave,
   availableGoals = [],
 }: TaskEditSheetProps) => {
@@ -192,20 +196,20 @@ export const TaskEditSheet = ({
       // Reset for create mode
       resetForm();
     }
-  }, [task]);
+  }, [task, initialDate, initialTime]);
 
   const resetForm = () => {
     setTitle('');
     setDescription('');
     setPriority('');
     setCategory('');
-    setScheduledDate('');
-    setScheduledTime('');
+    setScheduledDate(initialDate ?? '');
+    setScheduledTime(initialTime ?? '');
     setDurationValue('');
     setDurationUnit('minutes');
     setEstimatedCompletionDate('');
     setSelectedGoalIds([]);
-    setShowMoreOptions(false);
+    setShowMoreOptions(!!initialTime);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -237,11 +241,11 @@ export const TaskEditSheet = ({
         description: description.trim() || undefined,
         priority: priority || undefined,
         category: category || undefined,
-        scheduledDate: scheduledDate || undefined,
-        scheduledTime: scheduledTime || undefined,
+        scheduledDate: scheduledDate || (task?.scheduledDate ? null : undefined),
+        scheduledTime: scheduledTime || (task?.scheduledTime ? null : undefined),
         estimatedDurationMinutes: durationInMinutes,
         estimatedCompletionDate: estimatedCompletionDate || undefined,
-        size: 1, // Default size
+        size: task?.size ?? 1,
       };
 
       if (isEditMode && task) {
@@ -381,16 +385,25 @@ export const TaskEditSheet = ({
 
               {/* ═══ ESSENTIAL: Scheduled Date ═══ */}
               <div>
-                <label
-                  className="block text-sm font-semibold mb-1.5"
-                  style={{ color: 'var(--deep-charcoal)' }}
-                >
-                  When?
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-sm font-semibold">When?</span>
+                  {scheduledDate && (
+                    <button
+                      type="button"
+                      className="min-h-9 text-sm font-medium text-primary"
+                      onClick={() => {
+                        setScheduledDate('');
+                        setScheduledTime('');
+                      }}
+                    >
+                      Clear date
+                    </button>
+                  )}
+                </div>
                 <CalendarDialog
                   value={scheduledDate}
                   onChange={setScheduledDate}
-                  placeholder="Today"
+                  placeholder="Unscheduled"
                   fromYear={2020}
                   toYear={2030}
                 />
@@ -596,7 +609,7 @@ export const TaskEditSheet = ({
               type="button"
               variant="outline"
               onClick={handleClose}
-              className={`flex-1 rounded-xl ${isKeyboardOpen ? 'h-9 text-sm' : ''}`}
+              className={`flex-1 rounded-xl min-h-11 ${isKeyboardOpen ? 'h-9 text-sm' : ''}`}
               disabled={isSubmitting}
             >
               Cancel
@@ -604,18 +617,14 @@ export const TaskEditSheet = ({
             <Button
               type="button"
               onClick={handleSubmit}
-              className={`flex-1 rounded-xl ${isKeyboardOpen ? 'h-9 text-sm' : ''}`}
+              className={`flex-1 rounded-xl min-h-11 ${isKeyboardOpen ? 'h-9 text-sm' : ''}`}
               disabled={isSubmitting || !title.trim()}
               style={{
                 background: title.trim() ? 'var(--energizing-orange)' : undefined,
                 color: title.trim() ? 'white' : undefined,
               }}
             >
-              {isSubmitting
-                ? 'Saving...'
-                : isEditMode
-                  ? 'Save Changes'
-                  : 'Create Task'}
+              {isSubmitting ? 'Saving...' : isEditMode ? 'Save Changes' : 'Create Task'}
             </Button>
           </div>
         </Drawer.Content>

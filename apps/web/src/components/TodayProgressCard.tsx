@@ -1,88 +1,67 @@
-import { getTodayString } from '@goal-tracker/shared';
-import { useMemo } from 'react';
-import { Badge } from './ui/badge';
+import { useAuth0 } from '@auth0/auth0-react';
+import { format } from 'date-fns';
+import { CalendarDays } from 'lucide-react';
 import { useTaskContext } from '../contexts/TaskContext';
-import { SquircleCard } from './SquircleCard';
 
 export const TodayProgressCard = () => {
-  const { tasks } = useTaskContext();
-
-  const todayStats = useMemo(() => {
-    const today = getTodayString();
-
-    const todayTasks = tasks
-      .filter((task) => task && task.id) // Filter out undefined/invalid tasks
-      .filter((task) => {
-        if (!task.scheduledDate) return false;
-        // Extract date part from ISO timestamp (e.g., "2026-02-04T00:00:00.000Z" -> "2026-02-04")
-        const taskDate = task.scheduledDate.split('T')[0];
-        return taskDate === today;
-      });
-
-    const completedTasks = todayTasks.filter((task) => task.isCompleted);
-
-    return {
-      total: todayTasks.length,
-      completed: completedTasks.length,
-      percentage: todayTasks.length > 0 ? (completedTasks.length / todayTasks.length) * 100 : 0,
-    };
-  }, [tasks]);
-
-  const getMotivationMessage = () => {
-    const { percentage } = todayStats;
-
-    if (percentage === 100) return 'Amazing work! 🎉';
-    if (percentage >= 75) return 'Almost there! 🔥';
-    if (percentage >= 50) return "You're halfway! 💪";
-    if (percentage >= 25) return 'Keep it up! ✨';
-    return 'Keep it up!';
-  };
+  const { tasks, loading, error } = useTaskContext();
+  const { user } = useAuth0();
+  const name = user?.given_name || user?.name?.trim().split(/\s+/)[0];
+  const now = new Date();
+  const period = now.getHours() < 12 ? 'morning' : now.getHours() < 18 ? 'afternoon' : 'evening';
+  const done = tasks.filter((task) => task.isCompleted).length;
+  const started = tasks.filter((task) => task.isInProgress && !task.isCompleted).length;
+  const percent = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
 
   return (
-    <SquircleCard variant="glow" className="p-6">
-      {/* Header with Badge */}
-      <div className="flex justify-between items-start mb-6">
-        <div>
-          <div className="text-lg font-semibold" style={{ color: 'var(--deep-charcoal)' }}>
-            Today's Progress
-          </div>
-          <p className="text-sm font-medium mt-1" style={{ color: 'var(--warm-gray)' }}>
-            {getMotivationMessage()}
-          </p>
-        </div>
-        <Badge
-          className="text-sm font-bold"
-          style={{
-            background: 'rgba(255, 140, 66, 0.15)',
-            color: 'var(--energizing-orange)',
-            border: 'none',
-          }}
-        >
-          {Math.round(todayStats.percentage)}%
-        </Badge>
+    <section className="day-banner">
+      <time dateTime={format(now, 'yyyy-MM-dd')}>
+        <CalendarDays size={16} />
+        {format(now, 'EEEE, MMMM d, yyyy')}
+      </time>
+      <h1>
+        Good {period}
+        {name && !name.includes('@') ? ', ' + name : ''}
+      </h1>
+      <div className="day-progress" aria-live="polite">
+        {error ? (
+          'Progress unavailable'
+        ) : loading && !tasks.length ? (
+          'Loading your day…'
+        ) : (
+          <>
+            <div className="day-ring">
+              <svg viewBox="0 0 72 72" aria-hidden>
+                <circle cx="36" cy="36" r="32" stroke="#d4e3da" />
+                <circle
+                  cx="36"
+                  cy="36"
+                  r="32"
+                  pathLength="100"
+                  stroke="currentColor"
+                  strokeDasharray={percent + ' 100'}
+                  strokeLinecap={percent ? 'round' : 'butt'}
+                />
+              </svg>
+              {percent}%
+            </div>
+            <div>
+              <strong>
+                {tasks.length
+                  ? done + ' of ' + tasks.length + ' tasks completed'
+                  : 'No tasks scheduled'}
+              </strong>
+              <p>
+                {!tasks.length
+                  ? 'Add a task to plan your day.'
+                  : done === tasks.length
+                    ? 'All done for today.'
+                    : started + ' in progress · ' + (tasks.length - done - started) + ' pending'}
+              </p>
+            </div>
+          </>
+        )}
       </div>
-
-      {/* Simple Progress Bar */}
-      <div className="relative w-full h-4 bg-gray-100 rounded-full overflow-hidden mb-6">
-        <div
-          className="absolute top-0 left-0 h-full rounded-full transition-all duration-700 ease-out"
-          style={{
-            width: `${todayStats.percentage}%`,
-            background: 'var(--gradient-primary)',
-            boxShadow: todayStats.percentage > 0 ? 'var(--glow-gradient)' : 'none',
-          }}
-        />
-      </div>
-
-      {/* Tasks Done Display */}
-      <div className="flex items-center gap-2">
-        <span className="text-3xl font-bold" style={{ color: 'var(--deep-charcoal)' }}>
-          {todayStats.completed}/{todayStats.total}
-        </span>
-        <span className="font-medium pt-1" style={{ color: 'var(--warm-gray)' }}>
-          Tasks Done
-        </span>
-      </div>
-    </SquircleCard>
+    </section>
   );
 };

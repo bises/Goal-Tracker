@@ -41,20 +41,24 @@ export const PaginationBar = ({ page, totalPages, onPageChange }: PaginationBarP
       <PaginationContent>
         <PaginationItem>
           <PaginationPrevious
+            disabled={page === 1}
             onClick={() => onPageChange(Math.max(1, page - 1))}
             className={
-              page === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer hover:bg-orange-50'
+              page === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer hover:bg-accent'
             }
           />
         </PaginationItem>
 
+        <PaginationItem className="sm:hidden text-sm">
+          {page} / {totalPages}
+        </PaginationItem>
         {pageNumbers.map((pageNum, idx) =>
           pageNum === 'ellipsis' ? (
-            <PaginationItem key={`ellipsis-${idx}`}>
+            <PaginationItem className="hidden sm:block" key={`ellipsis-${idx}`}>
               <PaginationEllipsis />
             </PaginationItem>
           ) : (
-            <PaginationItem key={pageNum}>
+            <PaginationItem className="hidden sm:block" key={pageNum}>
               <PaginationLink
                 isActive={page === pageNum}
                 onClick={() => onPageChange(pageNum)}
@@ -77,11 +81,12 @@ export const PaginationBar = ({ page, totalPages, onPageChange }: PaginationBarP
 
         <PaginationItem>
           <PaginationNext
+            disabled={page === totalPages}
             onClick={() => onPageChange(Math.min(totalPages, page + 1))}
             className={
               page === totalPages
                 ? 'pointer-events-none opacity-50'
-                : 'cursor-pointer hover:bg-orange-50'
+                : 'cursor-pointer hover:bg-accent'
             }
           />
         </PaginationItem>

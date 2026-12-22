@@ -82,15 +82,15 @@ export function CustomCalendar({
   };
 
   return (
-    <div className="p-4 bg-white rounded-lg w-full" style={{ maxWidth: '100%' }}>
+    <div className="p-3 bg-white rounded-lg w-full" style={{ maxWidth: '100%' }}>
       {/* Month and Year Selectors */}
-      <div className="flex items-center justify-center gap-3 mb-4">
+      <div className="flex items-center gap-2 mb-4 pr-10">
         <Select
           value={currentMonth.toString()}
           onValueChange={(value) => setCurrentMonth(Number(value))}
         >
           <SelectTrigger
-            className="w-[140px] h-10 border"
+            aria-label="Month" className="flex-1 min-w-0 h-11 border"
             style={{ borderColor: 'var(--card-border)', color: 'var(--deep-charcoal)' }}
           >
             <SelectValue />
@@ -109,7 +109,7 @@ export function CustomCalendar({
           onValueChange={(value) => setCurrentYear(Number(value))}
         >
           <SelectTrigger
-            className="w-[100px] h-10 border"
+            aria-label="Year" className="w-[86px] h-11 border"
             style={{ borderColor: 'var(--card-border)', color: 'var(--deep-charcoal)' }}
           >
             <SelectValue />
@@ -145,9 +145,9 @@ export function CustomCalendar({
             type="button"
             disabled={day === null}
             onClick={() => day && handleDayClick(day)}
-            className="aspect-square flex items-center justify-center rounded-lg text-lg font-semibold transition-colors disabled:invisible"
+            className="w-full min-w-0 flex items-center justify-center rounded-lg text-base font-semibold transition-colors disabled:invisible"
             style={{
-              minHeight: '56px',
+              minHeight: 'clamp(40px, 11vw, 52px)',
               color: isSelected(day!)
                 ? 'white'
                 : isToday(day!)

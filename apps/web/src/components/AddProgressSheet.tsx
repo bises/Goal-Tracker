@@ -124,8 +124,8 @@ export const AddProgressSheet = ({ isOpen, onClose, goal, onUpdated }: AddProgre
               <div
                 className="p-4 rounded-2xl"
                 style={{
-                  background: 'rgba(255, 140, 66, 0.08)',
-                  border: '1px solid rgba(255, 140, 66, 0.15)',
+                  background: 'rgba(17, 96, 79, 0.08)',
+                  border: '1px solid rgba(17, 96, 79, 0.15)',
                 }}
               >
                 <p
@@ -181,7 +181,7 @@ export const AddProgressSheet = ({ isOpen, onClose, goal, onUpdated }: AddProgre
                     style={{
                       background: 'var(--gradient-primary)',
                       color: 'white',
-                      boxShadow: '0 4px 12px rgba(255, 140, 66, 0.3)',
+                      boxShadow: '0 4px 12px rgba(17, 96, 79, 0.3)',
                     }}
                   >
                     <Plus size={20} />
@@ -210,7 +210,7 @@ export const AddProgressSheet = ({ isOpen, onClose, goal, onUpdated }: AddProgre
                   </div>
                   <div
                     className="w-full h-3 rounded-full overflow-hidden"
-                    style={{ background: 'rgba(255, 140, 66, 0.1)' }}
+                    style={{ background: 'rgba(17, 96, 79, 0.1)' }}
                   >
                     <div
                       className="h-full rounded-full transition-all duration-300"

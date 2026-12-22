@@ -121,8 +121,8 @@ export const BulkTaskSheet = ({ isOpen, onClose, parentGoal, onCreated }: BulkTa
               <div
                 className="p-4 rounded-2xl"
                 style={{
-                  background: 'rgba(255, 140, 66, 0.08)',
-                  border: '1px solid rgba(255, 140, 66, 0.15)',
+                  background: 'rgba(17, 96, 79, 0.08)',
+                  border: '1px solid rgba(17, 96, 79, 0.15)',
                 }}
               >
                 <p
@@ -204,9 +204,9 @@ export const BulkTaskSheet = ({ isOpen, onClose, parentGoal, onCreated }: BulkTa
                 disabled={!pattern}
                 className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold transition-all active:scale-95 disabled:opacity-40"
                 style={{
-                  background: 'rgba(255, 140, 66, 0.1)',
+                  background: 'rgba(17, 96, 79, 0.1)',
                   color: 'var(--energizing-orange)',
-                  border: '1px solid rgba(255, 140, 66, 0.2)',
+                  border: '1px solid rgba(17, 96, 79, 0.2)',
                 }}
               >
                 <Eye size={16} />
@@ -239,7 +239,7 @@ export const BulkTaskSheet = ({ isOpen, onClose, parentGoal, onCreated }: BulkTa
                         <span
                           className="text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0"
                           style={{
-                            background: 'rgba(255, 140, 66, 0.1)',
+                            background: 'rgba(17, 96, 79, 0.1)',
                             color: 'var(--energizing-orange)',
                           }}
                         >

@@ -162,8 +162,8 @@ export const LinkTasksSheet = ({ isOpen, onClose, goal, onTasksLinked }: LinkTas
             <div
               className="p-4 rounded-2xl mb-4"
               style={{
-                background: 'rgba(255, 140, 66, 0.08)',
-                border: '1px solid rgba(255, 140, 66, 0.15)',
+                background: 'rgba(17, 96, 79, 0.08)',
+                border: '1px solid rgba(17, 96, 79, 0.15)',
               }}
             >
               <p
@@ -216,7 +216,7 @@ export const LinkTasksSheet = ({ isOpen, onClose, goal, onTasksLinked }: LinkTas
                       style={{
                         borderBottom:
                           idx < filteredTasks.length - 1 ? '1px solid var(--card-border)' : 'none',
-                        background: isSelected ? 'rgba(255, 140, 66, 0.06)' : 'transparent',
+                        background: isSelected ? 'rgba(17, 96, 79, 0.06)' : 'transparent',
                       }}
                     >
                       {/* Checkbox */}

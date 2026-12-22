@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import {Plus, Lightbulb} from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { api, ideaApi } from '../api';
 import { Button } from '../components/ui/button';
@@ -16,9 +17,9 @@ const statuses: Record<IdeaStatus, string> = {
 };
 const reviewStatuses: ReviewStatus[] = ['INBOX', 'LATER', 'DROPPED'];
 const field =
-  'block min-h-11 w-full rounded-2xl border-2 border-[rgba(255,140,66,0.15)] bg-white/80 px-4 py-2.5 text-base text-[var(--deep-charcoal)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--energizing-orange)]';
+  'block min-h-11 w-full rounded-xl border border-[var(--card-border)] bg-white px-4 py-2.5 text-base text-[var(--deep-charcoal)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--energizing-orange)]';
 const panel =
-  'min-w-0 space-y-4 rounded-2xl border-2 border-[rgba(255,140,66,0.15)] bg-white/80 p-5 text-[var(--deep-charcoal)] shadow-sm';
+  'min-w-0 space-y-4 rounded-xl border border-[var(--card-border)] bg-white p-5 text-[var(--deep-charcoal)] shadow-sm';
 const link = 'font-medium text-[var(--energizing-orange)] underline underline-offset-4';
 
 function message(error: unknown) {
@@ -103,10 +104,10 @@ export function IdeasPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 pt-6 pb-20">
+    <main className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold font-display text-[var(--deep-charcoal)]">Ideas</h1>
-        <Button type="button" className="min-h-11 rounded-2xl px-5" onClick={() => setCaptureOpen(true)}>Log new idea</Button>
+        <Button type="button" className="primary-btn" onClick={() => setCaptureOpen(true)}><Plus/>Log new idea</Button>
       </div>
       <div role="status">
         {saved && <>Idea saved. <Link className={link} to={`/ideas/${saved.id}`}>Open idea</Link></>}
@@ -146,7 +147,7 @@ export function IdeasPage() {
             className="min-h-11 rounded-2xl px-5 font-semibold text-white"
             style={{
               background: 'var(--gradient-primary)',
-              boxShadow: '0 4px 16px rgba(255, 140, 66, 0.3)',
+              boxShadow: '0 4px 16px rgba(17, 96, 79, 0.3)',
             }}
             disabled={saving || !title.trim() || !draft.trim()}
           >
@@ -166,7 +167,7 @@ export function IdeasPage() {
           Backlog
         </h2>
         <form
-          className="grid gap-3 sm:grid-cols-[1fr_auto_10rem] sm:items-end"
+          className="grid gap-3 grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_10rem] items-end"
           onSubmit={(event) => {
             event.preventDefault();
             setQuery(search.trim());
@@ -185,7 +186,7 @@ export function IdeasPage() {
           <Button variant="outline" className="min-h-11">
             Search
           </Button>
-          <label className="block text-sm font-medium">
+          <label className="block text-sm font-medium col-span-2 sm:col-span-1">
             Status
             <select
               className={field}
@@ -226,9 +227,9 @@ export function IdeasPage() {
                 <li key={idea.id}>
                   <Link
                     to={`/ideas/${idea.id}`}
-                    className="block rounded-md px-2 py-3 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                    className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 rounded-md px-2 py-4 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <span className="block break-words font-medium">{idea.title}</span>
+                    <span className="row-span-2 bg-amber-50 text-amber-700 rounded-xl p-2 self-center"><Lightbulb size={20}/></span><span className="block break-words font-semibold">{idea.title}</span>
                     <span className="block break-words text-sm text-muted-foreground">
                       {statuses[idea.status]}
                       {idea.project && ` · ${idea.project}`}
@@ -281,7 +282,7 @@ export function IdeaDetailPage() {
   }, [id, reload]);
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 pt-6 pb-20">
+    <main className="mx-auto max-w-4xl space-y-5">
       <Link className={link} to="/ideas">
         Back to ideas
       </Link>
