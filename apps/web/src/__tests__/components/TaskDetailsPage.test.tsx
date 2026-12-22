@@ -35,6 +35,18 @@ describe('Task details link', () => {
     expect(taskApi.getTask).toHaveBeenCalledWith('task-42');
   });
 
+  it('opens the history shortcut without covering it with the editor', async () => {
+    vi.mocked(taskApi.getTask).mockResolvedValue({ id: 'task-42', title: 'Task', history: [
+      { id: 1, operation: 'Edited', actorKind: 'UNVERIFIED', occurredAt: '2026-12-02' },
+    ] } as never);
+    render(<MemoryRouter initialEntries={['/tasks/task-42#history']}><Routes>
+      <Route path="/tasks/:taskId" element={<TaskDetailsPage />} />
+    </Routes></MemoryRouter>);
+    expect((await screen.findByText('Change history (1)')).parentElement).toHaveAttribute('open');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Unknown (legacy task)')).toBeInTheDocument();
+  });
+
   it('shows an error when the task is unavailable', async () => {
     vi.mocked(taskApi.getTask).mockRejectedValue(new Error('Task not found'));
     render(<MemoryRouter initialEntries={['/tasks/missing']}><Routes>

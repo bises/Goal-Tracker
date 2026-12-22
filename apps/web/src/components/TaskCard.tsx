@@ -1,6 +1,6 @@
 import { formatScheduledDate, formatTimestamp } from '@goal-tracker/shared';
 import { format } from 'date-fns';
-import { Calendar, CalendarOff, Check, Edit2, LinkIcon, MoreVertical, Trash2 } from 'lucide-react';
+import { Calendar, CalendarOff, Check, Edit2, History, LinkIcon, MoreVertical, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { taskApi } from '../api';
 import { useToast } from '../contexts/ToastContext';
@@ -342,6 +342,12 @@ export const TaskCard = ({
               <DropdownMenuItem onClick={() => setIsEditSheetOpen(true)} disabled={isBusy}>
                 <Edit2 size={14} />
                 <span>Edit</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <a href={`/tasks/${encodeURIComponent(task.id)}#history`}>
+                  <History size={14} />
+                  <span>Change history</span>
+                </a>
               </DropdownMenuItem>
 
               {!isCompleted && <DropdownMenuItem onClick={handleInProgress} disabled={isBusy}>{inProgress ? 'Mark pending' : 'Mark in progress'}</DropdownMenuItem>}

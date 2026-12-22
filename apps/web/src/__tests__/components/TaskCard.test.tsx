@@ -106,6 +106,7 @@ describe('TaskCard Component - Issue #4 Resilience & Optimistic Updates', () => 
     vi.mocked(taskApi.setInProgress).mockResolvedValueOnce({ ...mockTask, isInProgress: true });
     render(<ToastProvider><TaskCard task={mockTask} /></ToastProvider>);
     fireEvent.keyDown(screen.getByRole('button', { name: 'Task actions' }), { key: 'Enter' });
+    expect(await screen.findByRole('menuitem', { name: 'Change history' })).toHaveAttribute('href', `/tasks/${mockTask.id}#history`);
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Mark in progress' }));
     await waitFor(() => expect(taskApi.setInProgress).toHaveBeenCalledWith(mockTask.id, true));
     expect(await screen.findByText('In progress')).toBeInTheDocument();
