@@ -98,12 +98,12 @@ export const RescheduleSheet = ({
       }}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 bg-black/40" style={{ zIndex: 1300 }} />
+        <Drawer.Overlay className="fixed inset-0 bg-overlay/40" style={{ zIndex: 1300 }} />
         <Drawer.Content
           className="fixed bottom-0 left-0 right-0 rounded-t-[24px] outline-none"
           style={{
             zIndex: 1400,
-            background: 'var(--peach-cream)',
+            background: 'var(--bg-color)',
             ...drawerStyle('90dvh'),
           }}
           onOpenAutoFocus={(e) => e.preventDefault()}
@@ -118,7 +118,7 @@ export const RescheduleSheet = ({
           {/* Header */}
           <div className="flex items-center justify-between px-5 pb-3">
             <div className="flex items-center gap-2">
-              <CalendarDays size={18} className="text-[var(--energizing-orange)]" />
+              <CalendarDays size={18} className="text-[var(--primary)]" />
               <h2
                 className="text-lg font-bold font-display"
                 style={{ color: 'var(--deep-charcoal)' }}
@@ -129,7 +129,7 @@ export const RescheduleSheet = ({
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-xl hover:bg-black/5 transition-colors"
+              className="p-1.5 rounded-xl hover:bg-muted transition-colors"
             >
               <X size={20} className="text-[var(--warm-gray)]" />
             </button>
@@ -174,7 +174,7 @@ export const RescheduleSheet = ({
               className="rounded-2xl overflow-hidden"
               style={{
                 border: '1px solid var(--card-border)',
-                background: 'white',
+                background: 'var(--card-bg)',
               }}
             >
               <CustomCalendar
@@ -188,7 +188,7 @@ export const RescheduleSheet = ({
             {showTimePicker && selectedDate && (
               <div className="mt-3">
                 <div className="flex items-center gap-2 mb-2">
-                  <Clock size={14} className="text-[var(--energizing-orange)]" />
+                  <Clock size={14} className="text-[var(--primary)]" />
                   <span
                     className="text-xs font-bold font-display"
                     style={{ color: 'var(--deep-charcoal)' }}
@@ -200,8 +200,8 @@ export const RescheduleSheet = ({
                       onClick={() => setSelectedTime(undefined)}
                       className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold ml-auto"
                       style={{
-                        background: 'rgba(239, 68, 68, 0.1)',
-                        color: '#ef4444',
+                        background: 'var(--destructive-bg)',
+                        color: 'var(--destructive)',
                       }}
                     >
                       Clear
@@ -211,7 +211,7 @@ export const RescheduleSheet = ({
                 <div
                   className="grid grid-cols-4 gap-1.5 max-h-40 overflow-y-auto rounded-xl p-2"
                   style={{
-                    background: 'white',
+                    background: 'var(--card-bg)',
                     border: '1px solid var(--card-border)',
                   }}
                 >
@@ -226,10 +226,10 @@ export const RescheduleSheet = ({
                         style={{
                           background:
                             selectedTime === fullHour ? 'var(--gradient-primary)' : 'transparent',
-                          color: selectedTime === fullHour ? 'white' : 'var(--deep-charcoal)',
+                          color: selectedTime === fullHour ? 'var(--primary-foreground)' : 'var(--deep-charcoal)',
                           boxShadow:
                             selectedTime === fullHour
-                              ? '0 2px 8px rgba(17, 96, 79, 0.3)'
+                              ? 'var(--shadow-selected)'
                               : 'none',
                         }}
                       >
@@ -242,10 +242,10 @@ export const RescheduleSheet = ({
                         style={{
                           background:
                             selectedTime === halfHour ? 'var(--gradient-primary)' : 'transparent',
-                          color: selectedTime === halfHour ? 'white' : 'var(--deep-charcoal)',
+                          color: selectedTime === halfHour ? 'var(--primary-foreground)' : 'var(--deep-charcoal)',
                           boxShadow:
                             selectedTime === halfHour
-                              ? '0 2px 8px rgba(17, 96, 79, 0.3)'
+                              ? 'var(--shadow-selected)'
                               : 'none',
                         }}
                       >
@@ -267,8 +267,8 @@ export const RescheduleSheet = ({
                 disabled={isSaving}
                 className="rounded-xl"
                 style={{
-                  borderColor: 'rgba(239, 68, 68, 0.3)',
-                  color: '#ef4444',
+                  borderColor: 'var(--destructive-border)',
+                  color: 'var(--destructive)',
                 }}
               >
                 Unschedule
@@ -280,7 +280,7 @@ export const RescheduleSheet = ({
               className="flex-1 rounded-xl font-semibold"
               style={{
                 background: selectedDate ? 'var(--gradient-primary)' : undefined,
-                color: selectedDate ? 'white' : undefined,
+                color: selectedDate ? 'var(--primary-foreground)' : undefined,
               }}
             >
               {isSaving

@@ -145,8 +145,8 @@ export const ActivitiesListComponent: React.FC<ActivitiesListComponentProps> = (
             key={p.id}
             className="flex justify-between items-center rounded-xl p-4 transition-all hover:shadow-sm"
             style={{
-              background: 'rgba(17, 96, 79, 0.04)',
-              border: '1px solid rgba(17, 96, 79, 0.08)',
+              background: 'var(--primary-faint)',
+              border: '1px solid var(--primary-subtle)',
             }}
           >
             <div className="min-w-0 flex-1">
@@ -208,9 +208,9 @@ export const ActivitiesListComponent: React.FC<ActivitiesListComponentProps> = (
                       style={
                         page === pageNum
                           ? {
-                              background: 'var(--energizing-orange)',
-                              color: 'white',
-                              borderColor: 'var(--energizing-orange)',
+                              background: 'var(--primary)',
+                              color: 'var(--primary-foreground)',
+                              borderColor: 'var(--primary)',
                             }
                           : {}
                       }

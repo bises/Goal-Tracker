@@ -148,7 +148,7 @@ export const GoalDetailsPage = () => {
         <SquircleCard className="p-8 text-center">
           <Spinner
             className="w-12 h-12 mx-auto mb-4"
-            style={{ color: 'var(--energizing-orange)' }}
+            style={{ color: 'var(--primary)' }}
           />
           <p className="text-sm" style={{ color: 'var(--warm-gray)' }}>
             Loading goal details...
@@ -175,10 +175,10 @@ export const GoalDetailsPage = () => {
           </p>
           <button
             onClick={() => navigate('/goals')}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl text-sm font-semibold text-white transition-all hover:shadow-lg"
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl text-sm font-semibold text-primary-foreground transition-all hover:shadow-lg"
             style={{
               background: 'var(--gradient-primary)',
-              boxShadow: '0 4px 16px rgba(17, 96, 79, 0.3)',
+              boxShadow: 'var(--shadow-action)',
             }}
           >
             <ArrowLeft size={18} />
@@ -217,7 +217,7 @@ export const GoalDetailsPage = () => {
           </button>
           <div className="flex items-center gap-2">
             <button
-              className="inline-flex items-center gap-2 px-3 min-h-11 rounded-xl bg-white border text-sm font-semibold hover:bg-accent"
+              className="inline-flex items-center gap-2 px-3 min-h-11 rounded-xl bg-card border text-sm font-semibold hover:bg-accent"
               onClick={() => setIsEditing(true)}
             >
               <Edit2 size={16} />
@@ -229,8 +229,8 @@ export const GoalDetailsPage = () => {
                   aria-label="Goal actions"
                   className="p-3 rounded-xl transition-all hover:shadow-md active:scale-95"
                   style={{
-                    background: 'rgba(17, 96, 79, 0.1)',
-                    color: 'var(--energizing-orange)',
+                    background: 'var(--primary-subtle)',
+                    color: 'var(--primary)',
                   }}
                 >
                   <MoreVertical size={20} />
@@ -244,7 +244,7 @@ export const GoalDetailsPage = () => {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => setShowDeleteConfirm(true)}
-                  className="text-red-600 focus:text-red-600"
+                  className="text-destructive focus:text-destructive"
                 >
                   <Trash2 size={16} className="mr-2" />
                   Delete Goal
@@ -300,17 +300,17 @@ export const GoalDetailsPage = () => {
             className="p-4"
             style={{
               background: completionMessage.includes('✗')
-                ? 'rgba(239, 68, 68, 0.1)'
-                : 'rgba(34, 197, 94, 0.1)',
+                ? 'var(--destructive-bg)'
+                : 'var(--success-bg)',
               borderColor: completionMessage.includes('✗')
-                ? 'rgba(239, 68, 68, 0.3)'
-                : 'rgba(34, 197, 94, 0.3)',
+                ? 'var(--destructive-border)'
+                : 'var(--success-border)',
             }}
           >
             <p
               className="text-sm font-medium text-center"
               style={{
-                color: completionMessage.includes('✗') ? '#ef4444' : '#22c55e',
+                color: completionMessage.includes('✗') ? 'var(--destructive)' : 'var(--success)',
               }}
             >
               {completionMessage}
@@ -325,13 +325,13 @@ export const GoalDetailsPage = () => {
           <SquircleCard
             className="p-5"
             style={{
-              background: 'rgba(34, 197, 94, 0.1)',
-              borderColor: 'rgba(34, 197, 94, 0.3)',
+              background: 'var(--success-bg)',
+              borderColor: 'var(--success-border)',
             }}
           >
             <div className="flex items-center gap-2 mb-3">
-              <CheckCircle2 size={20} style={{ color: '#166346' }} />
-              <p className="text-sm font-semibold" style={{ color: '#166346' }}>
+              <CheckCircle2 size={20} style={{ color: 'var(--success)' }} />
+              <p className="text-sm font-semibold" style={{ color: 'var(--success)' }}>
                 This goal is marked as completed!
               </p>
             </div>
@@ -345,9 +345,9 @@ export const GoalDetailsPage = () => {
                     : 'hover:shadow-md active:scale-95'
                 }`}
                 style={{
-                  background: 'rgba(100, 116, 139, 0.1)',
+                  background: 'var(--surface-inset)',
                   color: 'var(--warm-gray)',
-                  border: '2px solid rgba(100, 116, 139, 0.2)',
+                  border: '2px solid var(--field-border)',
                 }}
               >
                 {isCompleting ? (
@@ -362,9 +362,9 @@ export const GoalDetailsPage = () => {
                   onClick={() => setIsEditing(true)}
                   className="px-4 py-2 rounded-xl text-sm font-semibold transition-all hover:shadow-md active:scale-95"
                   style={{
-                    background: 'rgba(245, 158, 11, 0.1)',
-                    color: '#93510f',
-                    border: '2px solid rgba(245, 158, 11, 0.3)',
+                    background: 'var(--warning-bg)',
+                    color: 'var(--warning)',
+                    border: '2px solid var(--warning-border)',
                   }}
                 >
                   <Calendar size={16} className="inline mr-1.5" />
@@ -381,7 +381,7 @@ export const GoalDetailsPage = () => {
         {/* Progress Card */}
         <SquircleCard className="lg:col-span-2 p-6">
           <div className="flex items-center gap-2 mb-4">
-            <TrendingUp size={20} style={{ color: 'var(--energizing-orange)' }} />
+            <TrendingUp size={20} style={{ color: 'var(--primary)' }} />
             <div
               className="text-lg font-bold font-display"
               style={{ color: 'var(--deep-charcoal)' }}
@@ -406,7 +406,7 @@ export const GoalDetailsPage = () => {
                   </div>
                   <div
                     className="w-full h-2.5 rounded-full overflow-hidden"
-                    style={{ background: 'rgba(17, 96, 79, 0.1)' }}
+                    style={{ background: 'var(--primary-subtle)' }}
                   >
                     <div
                       className="h-full rounded-full transition-all duration-500"
@@ -448,7 +448,7 @@ export const GoalDetailsPage = () => {
                 </div>
                 <div
                   className="w-full h-3 rounded-full overflow-hidden"
-                  style={{ background: 'rgba(34, 197, 94, 0.1)' }}
+                  style={{ background: 'var(--success-bg)' }}
                 >
                   <div
                     className="h-full rounded-full transition-all duration-500"
@@ -477,7 +477,7 @@ export const GoalDetailsPage = () => {
         {/* Quick Actions Card */}
         <SquircleCard className="p-6">
           <div className="flex items-center gap-2 mb-4">
-            <Target size={20} style={{ color: 'var(--energizing-orange)' }} />
+            <Target size={20} style={{ color: 'var(--primary)' }} />
             <div
               className="text-lg font-bold font-display"
               style={{ color: 'var(--deep-charcoal)' }}
@@ -489,10 +489,10 @@ export const GoalDetailsPage = () => {
             {!isGoalComplete && (
               <button
                 onClick={() => setIsLogging(true)}
-                className="w-full px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-all hover:shadow-lg active:scale-95"
+                className="w-full px-4 py-2.5 rounded-xl text-sm font-semibold text-primary-foreground transition-all hover:shadow-lg active:scale-95"
                 style={{
                   background: 'var(--gradient-primary)',
-                  boxShadow: '0 4px 16px rgba(17, 96, 79, 0.3)',
+                  boxShadow: 'var(--shadow-action)',
                 }}
               >
                 <Plus size={16} className="inline mr-1.5" />
@@ -504,9 +504,9 @@ export const GoalDetailsPage = () => {
                 onClick={() => setIsCreatingTasks(true)}
                 className="w-full px-4 py-2.5 rounded-xl text-sm font-semibold transition-all hover:shadow-md active:scale-95"
                 style={{
-                  background: 'rgba(34, 197, 94, 0.1)',
-                  color: '#166346',
-                  border: '2px solid rgba(34, 197, 94, 0.2)',
+                  background: 'var(--success-bg)',
+                  color: 'var(--success)',
+                  border: '2px solid var(--success-border)',
                 }}
               >
                 <Plus size={16} className="inline mr-1.5" />
@@ -517,9 +517,9 @@ export const GoalDetailsPage = () => {
               onClick={() => setIsLinkingTasks(true)}
               className="w-full px-4 py-2.5 rounded-xl text-sm font-semibold transition-all hover:shadow-md active:scale-95"
               style={{
-                background: 'rgba(59, 130, 246, 0.1)',
-                color: '#225ea1',
-                border: '2px solid rgba(59, 130, 246, 0.2)',
+                background: 'var(--info-bg)',
+                color: 'var(--info)',
+                border: '2px solid var(--info-border)',
               }}
             >
               <Link size={16} className="inline mr-1.5" />
@@ -535,9 +535,9 @@ export const GoalDetailsPage = () => {
                     : 'hover:shadow-md active:scale-95'
                 }`}
                 style={{
-                  background: 'rgba(34, 197, 94, 0.15)',
-                  color: '#166346',
-                  border: '2px solid rgba(34, 197, 94, 0.3)',
+                  background: 'var(--success-bg)',
+                  color: 'var(--success)',
+                  border: '2px solid var(--success-border)',
                 }}
               >
                 {isCompleting ? (
@@ -567,8 +567,8 @@ export const GoalDetailsPage = () => {
               <span
                 className="ml-auto text-xs font-bold px-2.5 py-1 rounded-full"
                 style={{
-                  background: 'rgba(17, 96, 79, 0.1)',
-                  color: 'var(--energizing-orange)',
+                  background: 'var(--primary-subtle)',
+                  color: 'var(--primary)',
                 }}
               >
                 {tasksData.goalTasks.length + tasksData.children.length}
@@ -624,9 +624,9 @@ export const GoalDetailsPage = () => {
                               onClick={() => setShowAllTasks(true)}
                               className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all hover:shadow-md active:scale-[0.98]"
                               style={{
-                                background: 'rgba(17, 96, 79, 0.08)',
-                                color: 'var(--energizing-orange)',
-                                border: '1.5px dashed rgba(17, 96, 79, 0.3)',
+                                background: 'var(--primary-subtle)',
+                                color: 'var(--primary)',
+                                border: '1.5px dashed var(--primary-border)',
                               }}
                             >
                               See all {incompleteTasks.length} incomplete tasks →
@@ -637,9 +637,9 @@ export const GoalDetailsPage = () => {
                               onClick={() => setShowAllTasks(true)}
                               className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all hover:shadow-md active:scale-[0.98]"
                               style={{
-                                background: 'rgba(34, 197, 94, 0.08)',
-                                color: '#166346',
-                                border: '1.5px dashed rgba(34, 197, 94, 0.3)',
+                                background: 'var(--success-bg)',
+                                color: 'var(--success)',
+                                border: '1.5px dashed var(--success-border)',
                               }}
                             >
                               Show {completedTasks.length} completed ✓
@@ -650,9 +650,9 @@ export const GoalDetailsPage = () => {
                               onClick={() => setShowAllTasks(false)}
                               className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all hover:shadow-md active:scale-[0.98]"
                               style={{
-                                background: 'rgba(100, 116, 139, 0.08)',
+                                background: 'var(--surface-inset)',
                                 color: 'var(--warm-gray)',
-                                border: '1.5px dashed rgba(100, 116, 139, 0.3)',
+                                border: '1.5px dashed var(--field-border)',
                               }}
                             >
                               Show less ↑
@@ -724,9 +724,9 @@ export const GoalDetailsPage = () => {
                 onClick={() => setIsCreatingTasks(true)}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all hover:shadow-md"
                 style={{
-                  background: 'rgba(34, 197, 94, 0.1)',
-                  color: '#166346',
-                  border: '2px solid rgba(34, 197, 94, 0.2)',
+                  background: 'var(--success-bg)',
+                  color: 'var(--success)',
+                  border: '2px solid var(--success-border)',
                 }}
               >
                 <Plus size={16} />
@@ -736,9 +736,9 @@ export const GoalDetailsPage = () => {
                 onClick={() => setIsLinkingTasks(true)}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all hover:shadow-md"
                 style={{
-                  background: 'rgba(59, 130, 246, 0.1)',
-                  color: '#225ea1',
-                  border: '2px solid rgba(59, 130, 246, 0.2)',
+                  background: 'var(--info-bg)',
+                  color: 'var(--info)',
+                  border: '2px solid var(--info-border)',
                 }}
               >
                 <Link size={16} />

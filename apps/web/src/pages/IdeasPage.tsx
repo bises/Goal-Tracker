@@ -17,10 +17,10 @@ const statuses: Record<IdeaStatus, string> = {
 };
 const reviewStatuses: ReviewStatus[] = ['INBOX', 'LATER', 'DROPPED'];
 const field =
-  'block min-h-11 w-full rounded-xl border border-[var(--card-border)] bg-white px-4 py-2.5 text-base text-[var(--deep-charcoal)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--energizing-orange)]';
+  'block min-h-11 w-full rounded-xl border border-[var(--card-border)] bg-card px-4 py-2.5 text-base text-[var(--deep-charcoal)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]';
 const panel =
-  'min-w-0 space-y-4 rounded-xl border border-[var(--card-border)] bg-white p-5 text-[var(--deep-charcoal)] shadow-sm';
-const link = 'font-medium text-[var(--energizing-orange)] underline underline-offset-4';
+  'min-w-0 space-y-4 rounded-xl border border-[var(--card-border)] bg-card p-5 text-[var(--deep-charcoal)] shadow-sm';
+const link = 'font-medium text-[var(--primary)] underline underline-offset-4';
 
 function message(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Try again.';
@@ -113,7 +113,7 @@ export function IdeasPage() {
         {saved && <>Idea saved. <Link className={link} to={`/ideas/${saved.id}`}>Open idea</Link></>}
       </div>
       <Dialog open={captureOpen} onOpenChange={(open) => { if (!saving) setCaptureOpen(open); }}>
-      <DialogContent className="w-[calc(100vw-2rem)] max-h-[90dvh] overflow-y-auto bg-white text-[var(--deep-charcoal)]">
+      <DialogContent className="w-[calc(100vw-2rem)] max-h-[90dvh] overflow-y-auto bg-card text-[var(--deep-charcoal)]">
       <DialogHeader><DialogTitle className="text-[var(--deep-charcoal)]">Log new idea</DialogTitle></DialogHeader>
       <form className="space-y-4" onSubmit={capture}>
         <label className="block font-semibold" htmlFor="idea-title">
@@ -144,10 +144,10 @@ export function IdeasPage() {
         />
         <div className="flex flex-wrap items-center gap-3">
           <Button
-            className="min-h-11 rounded-2xl px-5 font-semibold text-white"
+            className="min-h-11 rounded-2xl px-5 font-semibold text-primary-foreground"
             style={{
               background: 'var(--gradient-primary)',
-              boxShadow: '0 4px 16px rgba(17, 96, 79, 0.3)',
+              boxShadow: 'var(--shadow-action)',
             }}
             disabled={saving || !title.trim() || !draft.trim()}
           >
@@ -229,7 +229,7 @@ export function IdeasPage() {
                     to={`/ideas/${idea.id}`}
                     className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 rounded-md px-2 py-4 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <span className="row-span-2 bg-amber-50 text-amber-700 rounded-xl p-2 self-center"><Lightbulb size={20}/></span><span className="block break-words font-semibold">{idea.title}</span>
+                    <span className="row-span-2 bg-warning-bg text-warning rounded-xl p-2 self-center"><Lightbulb size={20}/></span><span className="block break-words font-semibold">{idea.title}</span>
                     <span className="block break-words text-sm text-muted-foreground">
                       {statuses[idea.status]}
                       {idea.project && ` · ${idea.project}`}

@@ -43,8 +43,8 @@ const SegmentedControl = <T extends string>({
             onClick={() => onChange(isActive ? '' : opt.value)}
             className={`flex-1 text-center font-medium transition-colors ${isSmall ? 'py-2 text-xs' : 'py-2.5 text-sm'}`}
             style={{
-              background: isActive ? 'var(--energizing-orange)' : 'white',
-              color: isActive ? 'white' : 'var(--deep-charcoal)',
+              background: isActive ? 'var(--primary)' : 'var(--card-bg)',
+              color: isActive ? 'var(--primary-foreground)' : 'var(--deep-charcoal)',
               borderRight: idx < options.length - 1 ? '1px solid var(--card-border)' : 'none',
             }}
           >
@@ -85,9 +85,9 @@ const CategoryPills = ({
           onClick={() => onChange(isActive ? '' : cat.value)}
           className="px-3 py-2 rounded-xl text-sm font-medium transition-colors border"
           style={{
-            background: isActive ? 'var(--energizing-orange)' : 'white',
-            color: isActive ? 'white' : 'var(--deep-charcoal)',
-            borderColor: isActive ? 'var(--energizing-orange)' : 'var(--card-border)',
+            background: isActive ? 'var(--primary)' : 'var(--card-bg)',
+            color: isActive ? 'var(--primary-foreground)' : 'var(--deep-charcoal)',
+            borderColor: isActive ? 'var(--primary)' : 'var(--card-border)',
           }}
         >
           {cat.label}
@@ -296,11 +296,11 @@ export const TaskEditSheet = ({
       }}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 bg-black/60" style={{ zIndex: 1300 }} />
+        <Drawer.Overlay className="fixed inset-0 bg-overlay/60" style={{ zIndex: 1300 }} />
         <Drawer.Content
           className="fixed bottom-0 left-0 right-0 flex flex-col rounded-t-[24px] overflow-hidden"
           style={{
-            background: 'var(--peach-cream)',
+            background: 'var(--bg-color)',
             zIndex: 1400,
             ...drawerStyle(isEditMode || showMoreOptions ? '90dvh' : 'auto'),
           }}
@@ -309,7 +309,7 @@ export const TaskEditSheet = ({
         >
           {/* Drag Handle */}
           {!isKeyboardOpen && (
-            <div className="mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-gray-300 mt-4 mb-2" />
+            <div className="mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-handle mt-4 mb-2" />
           )}
 
           {/* Header */}
@@ -376,7 +376,7 @@ export const TaskEditSheet = ({
                   style={{
                     borderColor: 'var(--card-border)',
                     color: 'var(--deep-charcoal)',
-                    background: 'white',
+                    background: 'var(--card-bg)',
                   }}
                   autoComplete="off"
                   required
@@ -415,7 +415,7 @@ export const TaskEditSheet = ({
                   type="button"
                   onClick={() => setShowMoreOptions(true)}
                   className="flex items-center gap-1.5 text-sm font-medium py-2"
-                  style={{ color: 'var(--energizing-orange)' }}
+                  style={{ color: 'var(--primary)' }}
                 >
                   <ChevronDown size={16} />
                   More options
@@ -488,7 +488,7 @@ export const TaskEditSheet = ({
                         style={{
                           borderColor: 'var(--card-border)',
                           color: 'var(--deep-charcoal)',
-                          background: 'white',
+                          background: 'var(--card-bg)',
                         }}
                       />
                       <div className="w-[140px]">
@@ -540,7 +540,7 @@ export const TaskEditSheet = ({
                       style={{
                         borderColor: 'var(--card-border)',
                         color: 'var(--deep-charcoal)',
-                        background: 'white',
+                        background: 'var(--card-bg)',
                       }}
                     />
                   </div>
@@ -620,8 +620,8 @@ export const TaskEditSheet = ({
               className={`flex-1 rounded-xl min-h-11 ${isKeyboardOpen ? 'h-9 text-sm' : ''}`}
               disabled={isSubmitting || !title.trim()}
               style={{
-                background: title.trim() ? 'var(--energizing-orange)' : undefined,
-                color: title.trim() ? 'white' : undefined,
+                background: title.trim() ? 'var(--primary)' : undefined,
+                color: title.trim() ? 'var(--primary-foreground)' : undefined,
               }}
             >
               {isSubmitting ? 'Saving...' : isEditMode ? 'Save Changes' : 'Create Task'}

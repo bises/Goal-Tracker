@@ -66,7 +66,7 @@ export const TopNavBar = ({ onAddClick }: { onAddClick: () => void }) => {
             >
               <Avatar className="size-9">
                 <AvatarImage src={user?.picture} alt="" referrerPolicy="no-referrer" />
-                <AvatarFallback className="bg-[#d7e8df] text-[#215d4d] font-bold text-sm">
+                <AvatarFallback className="bg-avatar text-avatar-foreground font-bold text-sm">
                   {initials || '?'}
                 </AvatarFallback>
               </Avatar>

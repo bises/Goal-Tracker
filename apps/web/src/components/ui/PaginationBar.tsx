@@ -66,9 +66,9 @@ export const PaginationBar = ({ page, totalPages, onPageChange }: PaginationBarP
                 style={
                   page === pageNum
                     ? {
-                        background: 'var(--energizing-orange)',
-                        color: 'white',
-                        borderColor: 'var(--energizing-orange)',
+                        background: 'var(--primary)',
+                        color: 'var(--primary-foreground)',
+                        borderColor: 'var(--primary)',
                       }
                     : {}
                 }

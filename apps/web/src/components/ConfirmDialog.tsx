@@ -63,7 +63,7 @@ export function ConfirmDialog({
             disabled={isLoading}
             className={
               variant === 'destructive'
-                ? 'bg-red-700 text-white hover:bg-red-800'
+                ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
                 : ''
             }
           >

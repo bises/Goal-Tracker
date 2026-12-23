@@ -56,20 +56,6 @@ const formatTimeRange = (startTime: string, durationMin: number): string => {
   return `${fmtStart} – ${fmtEnd}`;
 };
 
-const getCategoryColor = (category?: string): string => {
-  const colors: Record<string, string> = {
-    WORK: '#3b82f6',
-    PERSONAL: '#8b5cf6',
-    HEALTH: '#10b981',
-    LEARNING: '#f59e0b',
-    FINANCE: '#06b6d4',
-    SOCIAL: '#ec4899',
-    HOUSEHOLD: '#f97316',
-    OTHER: '#6b7280',
-  };
-  return colors[category || ''] || '#11604f';
-};
-
 // ── Props ──────────────────────────────────────────────────────
 interface DailyTimelineViewProps {
   date: Date;
@@ -328,10 +314,10 @@ export const DailyTimelineView = ({
                 <motion.button
                   key="button"
                   onClick={() => setUntimedPanelOpen(true)}
-                  className="w-full h-11 gap-2 text-sm font-semibold text-white rounded-xl flex items-center justify-center"
+                  className="w-full h-11 gap-2 text-sm font-semibold text-primary-foreground rounded-xl flex items-center justify-center"
                   style={{
                     background: 'var(--gradient-primary)',
-                    boxShadow: '0 6px 20px rgba(17, 96, 79, 0.4)',
+                    boxShadow: 'var(--shadow-floating)',
                   }}
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
@@ -352,7 +338,7 @@ export const DailyTimelineView = ({
                 >
                   <SquircleCard
                     className="overflow-hidden"
-                    style={{ boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12)' }}
+                    style={{ boxShadow: 'var(--shadow-popover)' }}
                   >
                     <div
                       className="px-3 py-2 border-b flex items-center justify-between"
@@ -368,8 +354,8 @@ export const DailyTimelineView = ({
                         <span
                           className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
                           style={{
-                            background: 'rgba(17, 96, 79, 0.15)',
-                            color: 'var(--energizing-orange)',
+                            background: 'var(--primary-highlight)',
+                            color: 'var(--primary)',
                           }}
                         >
                           {totalUntimedTasks}
@@ -378,7 +364,7 @@ export const DailyTimelineView = ({
                       <button
                         aria-label="Hide untimed tasks"
                         onClick={() => setUntimedPanelOpen(false)}
-                        className="p-3 rounded-lg hover:bg-gray-100 transition-colors"
+                        className="p-3 rounded-lg hover:bg-muted transition-colors"
                       >
                         <ChevronDown size={16} style={{ color: 'var(--warm-gray)' }} />
                       </button>
@@ -399,18 +385,14 @@ export const DailyTimelineView = ({
                             {noTimeTasks.map((task) => (
                               <button
                                 key={task.id}
+                                data-category={task.category ?? ''}
                                 onClick={() => onTaskClick(task)}
-                                className="w-full text-left px-2 py-1.5 rounded-lg text-xs font-medium transition-all active:scale-95"
-                                style={{
-                                  background: `${getCategoryColor(task.category)}12`,
-                                  border: `1px solid ${getCategoryColor(task.category)}30`,
-                                  color: 'var(--deep-charcoal)',
-                                }}
+                                className="unscheduled-task w-full text-left px-2 py-1.5 rounded-lg text-xs font-medium transition-all active:scale-95"
                               >
                                 <div className="flex items-center gap-1.5">
                                   <div
                                     className="w-1.5 h-1.5 rounded-full flex-shrink-0"
-                                    style={{ background: getCategoryColor(task.category) }}
+                                    style={{ background: 'var(--category-color)' }}
                                   />
                                   <span className="truncate">{task.title}</span>
                                 </div>
@@ -448,7 +430,7 @@ export const DailyTimelineView = ({
             aria-label="Previous day"
             onClick={() => navigateDay('prev')}
             className="p-3 rounded-lg hover:bg-accent transition-colors flex-shrink-0"
-            style={{ color: 'var(--energizing-orange)' }}
+            style={{ color: 'var(--primary)' }}
           >
             <ChevronLeft size={18} />
           </button>
@@ -472,8 +454,8 @@ export const DailyTimelineView = ({
                 onClick={goToday}
                 className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold transition-colors"
                 style={{
-                  background: 'rgba(17, 96, 79, 0.1)',
-                  color: 'var(--energizing-orange)',
+                  background: 'var(--primary-subtle)',
+                  color: 'var(--primary)',
                 }}
               >
                 Today
@@ -484,7 +466,7 @@ export const DailyTimelineView = ({
             aria-label="Next day"
             onClick={() => navigateDay('next')}
             className="p-3 rounded-lg hover:bg-accent transition-colors flex-shrink-0"
-            style={{ color: 'var(--energizing-orange)' }}
+            style={{ color: 'var(--primary)' }}
           >
             <ChevronRight size={18} />
           </button>
@@ -527,7 +509,7 @@ export const DailyTimelineView = ({
                     </div>
                     <div
                       className="flex-1 border-t"
-                      style={{ borderColor: 'rgba(17, 96, 79, 0.08)' }}
+                      style={{ borderColor: 'var(--primary-subtle)' }}
                     />
                   </div>
                 );
@@ -543,7 +525,7 @@ export const DailyTimelineView = ({
                     style={{
                       top: y,
                       left: '3rem',
-                      borderColor: 'rgba(17, 96, 79, 0.04)',
+                      borderColor: 'var(--primary-faint)',
                       borderStyle: 'dashed',
                     }}
                   />
@@ -558,9 +540,9 @@ export const DailyTimelineView = ({
                 >
                   <div
                     className="w-2.5 h-2.5 rounded-full -ml-1.5 flex-shrink-0"
-                    style={{ background: '#ef4444' }}
+                    style={{ background: 'var(--destructive)' }}
                   />
-                  <div className="flex-1 h-[2px]" style={{ background: '#ef4444' }} />
+                  <div className="flex-1 h-[2px]" style={{ background: 'var(--destructive)' }} />
                 </div>
               )}
 
@@ -569,14 +551,15 @@ export const DailyTimelineView = ({
                 {scheduledTasks.map((task) => {
                   const { y, height } = getTaskPosition(task);
                   const isDragging = dragState?.taskId === task.id;
-                  const color = getCategoryColor(task.category);
                   const duration = task.estimatedDurationMinutes || DEFAULT_DURATION;
                   const isSmall = height < 52;
 
                   return (
                     <motion.div
                       key={task.id}
+                      data-category={task.category ?? ''}
                       data-task-block
+                      data-dragging={isDragging}
                       role="button"
                       tabIndex={0}
                       onKeyDown={(e) => {
@@ -591,14 +574,8 @@ export const DailyTimelineView = ({
                         left: '3.5rem',
                         right: '0.5rem',
                         height: Math.max(height, 20),
-                        background: `linear-gradient(135deg, ${color}30 0%, ${color}18 100%)`,
-                        borderLeft: `3px solid ${color}`,
-                        border: `1px solid ${color}40`,
-                        borderLeftWidth: '3px',
-                        borderLeftColor: color,
                         zIndex: isDragging ? 30 : 10,
                         cursor: isDragging ? 'grabbing' : 'pointer',
-                        boxShadow: isDragging ? `0 8px 24px ${color}40` : `0 1px 6px ${color}18`,
                         touchAction: 'none',
                         userSelect: 'none',
                       }}
@@ -631,7 +608,7 @@ export const DailyTimelineView = ({
                           <GripVertical
                             size={12}
                             className="flex-shrink-0 mt-0.5 opacity-40 group-hover:opacity-70 transition-opacity"
-                            style={{ color }}
+                            style={{ color: 'var(--category-color)' }}
                           />
                           <div className="min-w-0 flex-1">
                             <p
@@ -670,12 +647,15 @@ export const DailyTimelineView = ({
                       {/* Resize handle */}
                       <div
                         className="absolute bottom-0 left-0 right-0 h-3 cursor-s-resize flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-auto"
-                        style={{ background: `linear-gradient(to top, ${color}20, transparent)` }}
+                        style={{
+                          background:
+                            'linear-gradient(to top, var(--category-border), transparent)',
+                        }}
                         onPointerDown={(e) => handlePointerDown(e, task, 'resize')}
                       >
                         <div
                           className="w-8 h-1 rounded-full"
-                          style={{ background: `${color}50` }}
+                          style={{ background: 'var(--category-color)' }}
                         />
                       </div>
                     </motion.div>
@@ -706,8 +686,8 @@ export const DailyTimelineView = ({
                 <span
                   className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
                   style={{
-                    background: 'rgba(17, 96, 79, 0.15)',
-                    color: 'var(--energizing-orange)',
+                    background: 'var(--primary-highlight)',
+                    color: 'var(--primary)',
                   }}
                 >
                   {totalUntimedTasks}
@@ -728,18 +708,14 @@ export const DailyTimelineView = ({
                       {noTimeTasks.map((task) => (
                         <button
                           key={task.id}
+                          data-category={task.category ?? ''}
                           onClick={() => onTaskClick(task)}
-                          className="w-full text-left px-2 py-1.5 rounded-lg text-xs font-medium hover:scale-[1.02] transition-all"
-                          style={{
-                            background: `${getCategoryColor(task.category)}12`,
-                            border: `1px solid ${getCategoryColor(task.category)}30`,
-                            color: 'var(--deep-charcoal)',
-                          }}
+                          className="unscheduled-task w-full text-left px-2 py-1.5 rounded-lg text-xs font-medium hover:scale-[1.02] transition-all"
                         >
                           <div className="flex items-center gap-1.5">
                             <div
                               className="w-1.5 h-1.5 rounded-full flex-shrink-0"
-                              style={{ background: getCategoryColor(task.category) }}
+                              style={{ background: 'var(--category-color)' }}
                             />
                             <span className="truncate">{task.title}</span>
                           </div>

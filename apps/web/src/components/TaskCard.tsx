@@ -385,7 +385,7 @@ export const TaskCard = ({
                     <DropdownMenuItem
                       onClick={() => handleUnlinkGoal(linkedGoals[0].goal!.id!)}
                       disabled={isBusy}
-                      className="text-amber-600"
+                      className="text-warning"
                     >
                       <LinkIcon size={14} />
                       <span className="truncate">Unlink from {linkedGoals[0].goal?.title}</span>
@@ -415,7 +415,7 @@ export const TaskCard = ({
               {linkedGoals.length === 0 && onUnlink && (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={onUnlink} disabled={isBusy} className="text-amber-600">
+                  <DropdownMenuItem onClick={onUnlink} disabled={isBusy} className="text-warning">
                     <LinkIcon size={14} />
                     <span>Unlink from goal</span>
                   </DropdownMenuItem>
@@ -426,7 +426,7 @@ export const TaskCard = ({
               <DropdownMenuItem
                 onClick={() => setIsDeleteConfirmOpen(true)}
                 disabled={isBusy}
-                style={{ color: '#ef4444' }}
+                style={{ color: 'var(--destructive)' }}
               >
                 <Trash2 size={14} />
                 <span>Delete</span>
@@ -462,9 +462,9 @@ export const TaskCard = ({
           <div className="text-center">
             <div
               className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3"
-              style={{ background: 'rgba(239, 68, 68, 0.1)' }}
+              style={{ background: 'var(--destructive-bg)' }}
             >
-              <Trash2 size={24} style={{ color: '#ef4444' }} />
+              <Trash2 size={24} style={{ color: 'var(--destructive)' }} />
             </div>
             <h3
               className="text-lg font-bold font-display mb-1"
@@ -485,12 +485,12 @@ export const TaskCard = ({
                 Cancel
               </Button>
               <Button
-                className="flex-1 rounded-xl text-white flex items-center justify-center gap-1.5"
-                style={{ background: '#ef4444' }}
+                className="flex-1 rounded-xl text-destructive-foreground flex items-center justify-center gap-1.5"
+                style={{ background: 'var(--destructive)' }}
                 onClick={handleDelete}
                 disabled={isLoading}
               >
-                {isLoading ? <Spinner className="w-4 h-4 text-white" /> : null}
+                {isLoading ? <Spinner className="w-4 h-4 text-destructive-foreground" /> : null}
                 Delete
               </Button>
             </div>

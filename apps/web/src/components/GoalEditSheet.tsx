@@ -174,7 +174,7 @@ export const GoalEditSheet = ({
       }}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 bg-black/60" style={{zIndex:"var(--z-modal-backdrop)"}} />
+        <Drawer.Overlay className="fixed inset-0 bg-overlay/60" style={{zIndex:"var(--z-modal-backdrop)"}} />
         <Drawer.Content
           className="fixed bottom-0 left-0 right-0 flex flex-col rounded-t-[24px] overflow-hidden"
           style={{ zIndex:'var(--z-modal)', background: 'var(--card-bg)', ...drawerStyle('90dvh') }}
@@ -183,7 +183,7 @@ export const GoalEditSheet = ({
         >
           {/* Handle */}
           <div
-            className={`mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-gray-300 ${isKeyboardOpen ? 'mt-2 mb-1' : 'mt-4 mb-4'}`}
+            className={`mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-handle ${isKeyboardOpen ? 'mt-2 mb-1' : 'mt-4 mb-4'}`}
           />
 
           {/* Header */}
@@ -229,7 +229,7 @@ export const GoalEditSheet = ({
                   className="block text-sm font-semibold mb-2"
                   style={{ color: 'var(--deep-charcoal)' }}
                 >
-                  Goal Title <span style={{ color: 'var(--energizing-orange)' }}>*</span>
+                  Goal Title <span style={{ color: 'var(--primary)' }}>*</span>
                 </label>
                 <input
                   type="text"
@@ -240,7 +240,7 @@ export const GoalEditSheet = ({
                   style={{
                     borderColor: 'var(--card-border)',
                     color: 'var(--deep-charcoal)',
-                    background: 'white',
+                    background: 'var(--card-bg)',
                   }}
                   required
                 />
@@ -309,7 +309,7 @@ export const GoalEditSheet = ({
                   style={{
                     borderColor: 'var(--card-border)',
                     color: 'var(--deep-charcoal)',
-                    background: 'white',
+                    background: 'var(--card-bg)',
                   }}
                 />
                 <p className="text-xs mt-1.5" style={{ color: 'var(--warm-gray)' }}>
@@ -387,7 +387,7 @@ export const GoalEditSheet = ({
                   style={{
                     borderColor: 'var(--card-border)',
                     color: 'var(--deep-charcoal)',
-                    background: 'white',
+                    background: 'var(--card-bg)',
                   }}
                 />
               </div>
@@ -409,7 +409,7 @@ export const GoalEditSheet = ({
                   style={{
                     borderColor: 'var(--card-border)',
                     color: 'var(--deep-charcoal)',
-                    background: 'white',
+                    background: 'var(--card-bg)',
                   }}
                 />
                 <p className="text-xs mt-1.5" style={{ color: 'var(--warm-gray)' }}>

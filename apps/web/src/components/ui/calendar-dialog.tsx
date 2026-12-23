@@ -43,7 +43,7 @@ export function CalendarDialog({
           style={{
             borderColor: 'var(--card-border)',
             color: value ? 'var(--deep-charcoal)' : 'var(--warm-gray)',
-            background: 'white',
+            background: 'var(--card-bg)',
           }}
         >
           <span className="truncate">

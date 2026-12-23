@@ -272,7 +272,7 @@ function ProjectScreen({ id }: { id?: string }) {
                 {id ? 'Edit project' : 'New project'}
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-h-[90dvh] w-[calc(100vw-2rem)] overflow-y-auto bg-white text-[var(--deep-charcoal)]">
+            <DialogContent className="max-h-[90dvh] w-[calc(100vw-2rem)] overflow-y-auto bg-card text-[var(--deep-charcoal)]">
               <DialogHeader>
                 <DialogTitle className="font-display text-[var(--deep-charcoal)]">
                   {id ? 'Edit project' : 'New project'}
@@ -318,7 +318,7 @@ function ProjectScreen({ id }: { id?: string }) {
       )}
       {loading ? (
         <SquircleCard className="p-8 text-center" role="status">
-          <Spinner className="mx-auto mb-4 h-12 w-12 text-[var(--energizing-orange)]" />
+          <Spinner className="mx-auto mb-4 h-12 w-12 text-[var(--primary)]" />
           <p className="text-sm text-[var(--warm-gray)]">Loading projects…</p>
         </SquircleCard>
       ) : !id && !error ? (
@@ -380,14 +380,14 @@ function ProjectScreen({ id }: { id?: string }) {
                   <section className="min-w-0" aria-labelledby={'section-' + kind} key={kind}>
                     <SquircleCard className="space-y-3">
                       <div className="flex items-center gap-2.5">
-                        <Icon size={20} aria-hidden className="text-[var(--energizing-orange)]" />
+                        <Icon size={20} aria-hidden className="text-[var(--primary)]" />
                         <h2
                           id={'section-' + kind}
                           className="font-display text-xl font-bold capitalize"
                         >
                           {kind}
                         </h2>
-                        <span className="rounded-full bg-[var(--light-peach)] px-2 py-0.5 text-xs font-semibold">
+                        <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-xs font-semibold">
                           {detail[kind].length}
                         </span>
                       </div>
@@ -445,7 +445,7 @@ function ProjectScreen({ id }: { id?: string }) {
                           >
                             <SelectTrigger
                               aria-label={'Choose from existing ' + kind}
-                              className="h-11 min-w-0 flex-1 rounded-xl border border-[var(--card-border)] bg-white px-3 text-sm text-[var(--deep-charcoal)]"
+                              className="h-11 min-w-0 flex-1 rounded-xl border border-[var(--card-border)] bg-card px-3 text-sm text-[var(--deep-charcoal)]"
                             >
                               <SelectValue
                                 placeholder={
@@ -455,12 +455,12 @@ function ProjectScreen({ id }: { id?: string }) {
                                 }
                               />
                             </SelectTrigger>
-                            <SelectContent className="w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-2rem)] rounded-xl border-[var(--card-border)] bg-white text-[var(--deep-charcoal)]">
+                            <SelectContent className="w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-2rem)] rounded-xl border-[var(--card-border)] bg-card text-[var(--deep-charcoal)]">
                               {available.map((i) => (
                                 <SelectItem
                                   key={i.id}
                                   value={i.id}
-                                  className="min-h-11 rounded-lg break-all text-sm focus:bg-[var(--light-peach)]"
+                                  className="min-h-11 rounded-lg break-all text-sm focus:bg-[var(--accent)]"
                                 >
                                   {i.title}
                                   {i.projectId

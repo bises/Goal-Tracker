@@ -9,7 +9,7 @@ export const FloatingActionButton = ({ onClick }: FloatingActionButtonProps) => 
       className="fixed bottom-6 right-6 w-14 h-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center z-50 hover:scale-110 active:scale-95"
       style={{
         background: 'var(--gradient-primary)',
-        boxShadow: '0 4px 20px rgba(17, 96, 79, 0.4)',
+        boxShadow: 'var(--shadow-floating)',
       }}
       aria-label="Add new task"
     >

@@ -82,7 +82,7 @@ export function CustomCalendar({
   };
 
   return (
-    <div className="p-3 bg-white rounded-lg w-full" style={{ maxWidth: '100%' }}>
+    <div className="p-3 bg-card rounded-lg w-full" style={{ maxWidth: '100%' }}>
       {/* Month and Year Selectors */}
       <div className="flex items-center gap-2 mb-4 pr-10">
         <Select
@@ -149,14 +149,14 @@ export function CustomCalendar({
             style={{
               minHeight: 'clamp(40px, 11vw, 52px)',
               color: isSelected(day!)
-                ? 'white'
+                ? 'var(--primary-foreground)'
                 : isToday(day!)
                   ? 'var(--deep-charcoal)'
                   : 'var(--deep-charcoal)',
               background: isSelected(day!)
                 ? 'var(--deep-charcoal)'
                 : isToday(day!)
-                  ? 'rgba(0,0,0,0.05)'
+                  ? 'var(--surface-inset)'
                   : 'transparent',
               border:
                 isToday(day!) && !isSelected(day!)
@@ -165,13 +165,13 @@ export function CustomCalendar({
             }}
             onMouseEnter={(e) => {
               if (day && !isSelected(day)) {
-                e.currentTarget.style.background = 'rgba(0,0,0,0.05)';
+                e.currentTarget.style.background = 'var(--surface-inset)';
               }
             }}
             onMouseLeave={(e) => {
               if (day && !isSelected(day)) {
                 e.currentTarget.style.background = isToday(day)
-                  ? 'rgba(0,0,0,0.05)'
+                  ? 'var(--surface-inset)'
                   : 'transparent';
               }
             }}

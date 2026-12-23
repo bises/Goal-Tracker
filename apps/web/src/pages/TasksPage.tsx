@@ -163,7 +163,7 @@ export const TasksPage = ({ taskVersion = 0 }: { taskVersion?: number }) => {
         <SquircleCard className="p-8 text-center">
           <Spinner
             className="w-12 h-12 mx-auto mb-4"
-            style={{ color: 'var(--energizing-orange)' }}
+            style={{ color: 'var(--primary)' }}
           />
           <p className="text-sm" style={{ color: 'var(--warm-gray)' }}>
             Loading tasks...
@@ -208,7 +208,7 @@ export const TasksPage = ({ taskVersion = 0 }: { taskVersion?: number }) => {
 
       {/* Date Filter Calendar Modal */}
       <Dialog open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-md p-0 bg-white border-gray-200">
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-md p-0 bg-card border-border">
           <DialogHeader className="p-4 pb-0">
             <DialogTitle
               className="text-lg font-bold font-display"

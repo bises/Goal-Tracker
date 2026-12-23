@@ -300,7 +300,7 @@ export const PlannerPage = ({ taskVersion = 0 }: { taskVersion?: number }) => {
                   aria-label="Previous month"
                   onClick={() => navigateMonth('prev')}
                   className="p-3 rounded-lg hover:bg-accent transition-colors"
-                  style={{ color: 'var(--energizing-orange)' }}
+                  style={{ color: 'var(--primary)' }}
                 >
                   <ChevronLeft size={20} />
                 </button>
@@ -314,7 +314,7 @@ export const PlannerPage = ({ taskVersion = 0 }: { taskVersion?: number }) => {
                   aria-label="Next month"
                   onClick={() => navigateMonth('next')}
                   className="p-3 rounded-lg hover:bg-accent transition-colors"
-                  style={{ color: 'var(--energizing-orange)' }}
+                  style={{ color: 'var(--primary)' }}
                 >
                   <ChevronRight size={20} />
                 </button>
@@ -358,9 +358,9 @@ export const PlannerPage = ({ taskVersion = 0 }: { taskVersion?: number }) => {
                           background: day.isCurrentMonth
                             ? day.isToday
                               ? 'var(--accent)'
-                              : 'white'
+                              : 'var(--card-bg)'
                             : 'transparent',
-                          '--tw-ring-color': day.isToday ? 'var(--energizing-orange)' : undefined,
+                          '--tw-ring-color': day.isToday ? 'var(--primary)' : undefined,
                           border: '1px solid var(--card-border)',
                           minHeight: 'clamp(52px, 7vw, 88px)',
                         } as MotionStyle
@@ -376,7 +376,7 @@ export const PlannerPage = ({ taskVersion = 0 }: { taskVersion?: number }) => {
                             className={`text-sm md:text-base font-bold mb-1 ${day.isToday ? 'font-extrabold' : ''}`}
                             style={{
                               color: day.isToday
-                                ? 'var(--energizing-orange)'
+                                ? 'var(--primary)'
                                 : 'var(--deep-charcoal)',
                             }}
                           >
@@ -387,8 +387,8 @@ export const PlannerPage = ({ taskVersion = 0 }: { taskVersion?: number }) => {
                               className="px-2 py-0.5 rounded-full font-bold text-xs"
                               style={{
                                 background: 'var(--gradient-primary)',
-                                color: 'white',
-                                boxShadow: '0 2px 8px rgba(17, 96, 79, 0.3)',
+                                color: 'var(--primary-foreground)',
+                                boxShadow: 'var(--shadow-selected)',
                               }}
                               initial={{ scale: 0 }}
                               animate={{ scale: 1 }}
@@ -428,7 +428,7 @@ export const PlannerPage = ({ taskVersion = 0 }: { taskVersion?: number }) => {
                     className="px-2.5 py-1 rounded-full font-bold text-sm"
                     style={{
                       background: 'var(--gradient-primary)',
-                      color: 'white',
+                      color: 'var(--primary-foreground)',
                       boxShadow: 'var(--shadow-soft)',
                     }}
                   >
@@ -451,11 +451,11 @@ export const PlannerPage = ({ taskVersion = 0 }: { taskVersion?: number }) => {
                             style={{
                               background: 'var(--card-bg)',
                               border: '1px solid var(--card-border)',
-                              boxShadow: '0 2px 8px rgba(17, 96, 79, 0.08)',
+                              boxShadow: 'var(--shadow-soft)',
                             }}
                             whileHover={{
                               scale: 1.02,
-                              boxShadow: '0 4px 16px rgba(17, 96, 79, 0.15)',
+                              boxShadow: 'var(--shadow-hover)',
                             }}
                             whileTap={{ scale: 0.98 }}
                             onClick={() => handleTaskClick(task)}
@@ -479,8 +479,8 @@ export const PlannerPage = ({ taskVersion = 0 }: { taskVersion?: number }) => {
                                 <span
                                   className="text-xs px-2 py-0.5 rounded-full"
                                   style={{
-                                    background: 'rgba(17, 96, 79, 0.1)',
-                                    color: 'var(--energizing-orange)',
+                                    background: 'var(--primary-subtle)',
+                                    color: 'var(--primary)',
                                   }}
                                 >
                                   {task.size}d
@@ -491,7 +491,7 @@ export const PlannerPage = ({ taskVersion = 0 }: { taskVersion?: number }) => {
                                   className="text-xs px-2 py-0.5 rounded-full"
                                   style={{
                                     background: 'var(--gradient-subtle)',
-                                    color: 'var(--electric-pink)',
+                                    color: 'var(--primary-muted)',
                                   }}
                                 >
                                   {task.goalTasks[0].goal?.title}

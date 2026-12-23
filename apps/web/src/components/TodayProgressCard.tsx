@@ -32,7 +32,7 @@ export const TodayProgressCard = () => {
           <>
             <div className="day-ring">
               <svg viewBox="0 0 72 72" aria-hidden>
-                <circle cx="36" cy="36" r="32" stroke="#d4e3da" />
+                <circle cx="36" cy="36" r="32" stroke="var(--ring-track)" />
                 <circle
                   cx="36"
                   cy="36"

@@ -107,7 +107,7 @@ export const GoalCard = ({ goal, onUpdate, variant = 'default' }: GoalCardProps)
                 View Details
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-red-700" onClick={() => setShowDeleteConfirm(true)}>
+              <DropdownMenuItem className="text-destructive" onClick={() => setShowDeleteConfirm(true)}>
                 <Trash2 />
                 Delete Goal
               </DropdownMenuItem>
