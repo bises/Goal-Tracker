@@ -26,28 +26,28 @@ const toastConfig: Record<
   }
 > = {
   success: {
-    background: 'rgba(240, 253, 244, 0.95)',
-    border: 'rgba(34, 197, 94, 0.3)',
-    icon: <CheckCircle className="w-5 h-5 flex-shrink-0" style={{ color: '#22c55e' }} />,
-    color: '#15803d',
+    background: 'var(--success-bg)',
+    border: 'var(--success-border)',
+    icon: <CheckCircle className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--success)' }} />,
+    color: 'var(--success)',
   },
   error: {
-    background: 'rgba(254, 242, 242, 0.95)',
-    border: 'rgba(239, 68, 68, 0.3)',
-    icon: <AlertCircle className="w-5 h-5 flex-shrink-0" style={{ color: '#ef4444' }} />,
-    color: '#b91c1c',
+    background: 'var(--destructive-bg)',
+    border: 'var(--destructive-border)',
+    icon: <AlertCircle className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--destructive)' }} />,
+    color: 'var(--destructive)',
   },
   info: {
-    background: 'rgba(239, 246, 255, 0.95)',
-    border: 'rgba(59, 130, 246, 0.3)',
-    icon: <Info className="w-5 h-5 flex-shrink-0" style={{ color: '#3b82f6' }} />,
-    color: '#1d4ed8',
+    background: 'var(--info-bg)',
+    border: 'var(--info-border)',
+    icon: <Info className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--info)' }} />,
+    color: 'var(--info)',
   },
   warning: {
-    background: 'rgba(255, 251, 235, 0.95)',
-    border: 'rgba(245, 158, 11, 0.3)',
-    icon: <AlertTriangle className="w-5 h-5 flex-shrink-0" style={{ color: '#f59e0b' }} />,
-    color: '#b45309',
+    background: 'var(--warning-bg)',
+    border: 'var(--warning-border)',
+    icon: <AlertTriangle className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--warning)' }} />,
+    color: 'var(--warning)',
   },
 };
 

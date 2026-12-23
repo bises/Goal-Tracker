@@ -43,20 +43,20 @@ export const TasksForDateSheet = ({
     >
       <Drawer.Portal>
         <Drawer.Overlay
-          className="fixed inset-0 bg-black/40"
+          className="fixed inset-0 bg-overlay/40"
           style={{ zIndex: 'var(--z-modal-backdrop)' }}
         />
         <Drawer.Content
           className="fixed bottom-0 left-0 right-0 rounded-t-3xl flex flex-col"
           style={{
-            background: 'var(--peach-cream)',
+            background: 'var(--bg-color)',
             zIndex: 'var(--z-modal)',
             ...drawerStyle('90dvh'),
           }}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           <Drawer.Title className="sr-only">{formattedDate || 'Tasks'}</Drawer.Title>
-          <div className="mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-gray-300 mt-4 mb-2" />
+          <div className="mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-handle mt-4 mb-2" />
 
           {/* Header */}
           <div
@@ -73,7 +73,7 @@ export const TasksForDateSheet = ({
             </div>
             <button
               onClick={onClose}
-              className="p-2 rounded-xl hover:bg-gray-100 transition-colors"
+              className="p-2 rounded-xl hover:bg-muted transition-colors"
               style={{ color: 'var(--warm-gray)' }}
             >
               <X size={20} />
@@ -108,7 +108,7 @@ export const TasksForDateSheet = ({
           <div className="p-4 border-t" style={{ borderColor: 'var(--card-border)' }}>
             <Button
               onClick={onAddTask}
-              className="w-full rounded-2xl font-semibold text-white py-6"
+              className="w-full rounded-2xl font-semibold text-primary-foreground py-6"
               style={{ background: 'var(--gradient-primary)' }}
             >
               <Plus size={20} className="mr-2" />

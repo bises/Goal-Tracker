@@ -41,28 +41,10 @@ import { useGoalContext } from '../contexts/GoalContext';
 import { useToast } from '../contexts/ToastContext';
 import { Goal, GoalTasksResponse, Task } from '../types';
 
-const getScopeConfig = (scope: string) => {
-  const configs = {
-    YEARLY: { icon: '📅', label: 'Yearly', color: '#9333ea' },
-    MONTHLY: { icon: '🗓️', label: 'Monthly', color: '#3b82f6' },
-    WEEKLY: { icon: '📆', label: 'Weekly', color: '#22c55e' },
-    STANDALONE: { icon: '🎯', label: 'Standalone', color: '#ff8c42' },
-  };
-  return configs[scope as keyof typeof configs] || configs.STANDALONE;
-};
-
-const getTypeConfig = (type: string) => {
-  const configs = {
-    TOTAL_TARGET: { icon: '🎯', label: 'Total Target' },
-    FREQUENCY: { icon: '🔄', label: 'Frequency' },
-  };
-  return configs[type as keyof typeof configs] || configs.TOTAL_TARGET;
-};
-
 export const GoalDetailsPage = () => {
   const { goalId } = useParams<{ goalId: string }>();
   const navigate = useNavigate();
-  const { deleteGoal } = useGoalContext();
+  const { deleteGoal, goals, fetchGoals, refreshGoals } = useGoalContext();
   const { showToast } = useToast();
 
   const [goal, setGoal] = useState<Goal | null>(null);
@@ -96,7 +78,8 @@ export const GoalDetailsPage = () => {
 
   useEffect(() => {
     fetchGoalData();
-  }, [fetchGoalData]);
+    void fetchGoals();
+  }, [fetchGoalData, fetchGoals]);
 
   const handleDelete = async () => {
     if (!goal) return;
@@ -161,11 +144,11 @@ export const GoalDetailsPage = () => {
   // Loading state
   if (loading) {
     return (
-      <div className="max-w-4xl mx-auto space-y-6 pt-6 pb-4">
+      <div className="max-w-4xl mx-auto space-y-5 pb-4">
         <SquircleCard className="p-8 text-center">
           <Spinner
             className="w-12 h-12 mx-auto mb-4"
-            style={{ color: 'var(--energizing-orange)' }}
+            style={{ color: 'var(--primary)' }}
           />
           <p className="text-sm" style={{ color: 'var(--warm-gray)' }}>
             Loading goal details...
@@ -178,7 +161,7 @@ export const GoalDetailsPage = () => {
   // Not found state
   if (!goal) {
     return (
-      <div className="max-w-4xl mx-auto space-y-6 pt-6 pb-4">
+      <div className="max-w-4xl mx-auto space-y-5 pb-4">
         <SquircleCard className="p-10 text-center">
           <div className="text-6xl mb-4">🔍</div>
           <div
@@ -192,10 +175,10 @@ export const GoalDetailsPage = () => {
           </p>
           <button
             onClick={() => navigate('/goals')}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl text-sm font-semibold text-white transition-all hover:shadow-lg"
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl text-sm font-semibold text-primary-foreground transition-all hover:shadow-lg"
             style={{
               background: 'var(--gradient-primary)',
-              boxShadow: '0 4px 16px rgba(255, 140, 66, 0.3)',
+              boxShadow: 'var(--shadow-action)',
             }}
           >
             <ArrowLeft size={18} />
@@ -206,8 +189,6 @@ export const GoalDetailsPage = () => {
     );
   }
 
-  const scopeConfig = getScopeConfig(goal.scope);
-  const typeConfig = getTypeConfig(goal.type);
   const summary = goal.progressSummary;
   const percent =
     summary?.percentComplete ??
@@ -223,148 +204,90 @@ export const GoalDetailsPage = () => {
       taskTotals?.totalCount === 0);
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pt-6 pb-4">
+    <div className="max-w-4xl mx-auto space-y-5 pb-4">
       {/* Header */}
-      <div className="px-4">
-        <div className="flex items-start gap-4 mb-4">
+      <div className="min-w-0">
+        <div className="toolbar mb-4">
           <button
             onClick={() => navigate('/goals')}
-            className="mt-1 p-2 rounded-xl transition-all hover:shadow-md active:scale-95"
-            style={{
-              background: 'rgba(255, 140, 66, 0.1)',
-              color: 'var(--energizing-orange)',
-            }}
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold hover:underline"
           >
-            <ArrowLeft size={20} />
+            <ArrowLeft size={16} />
+            All goals
           </button>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start gap-2 mb-2">
-              <span className="text-3xl">{scopeConfig.icon}</span>
-              <div
-                className="text-3xl font-bold font-display flex-1"
-                style={{ color: 'var(--deep-charcoal)' }}
-              >
-                {goal.title}
-              </div>
-            </div>
-            {goal.description && (
-              <p className="text-sm leading-relaxed" style={{ color: 'var(--warm-gray)' }}>
-                {goal.description}
-              </p>
-            )}
-          </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                className="p-2 rounded-xl transition-all hover:shadow-md active:scale-95"
-                style={{
-                  background: 'rgba(255, 140, 66, 0.1)',
-                  color: 'var(--energizing-orange)',
-                }}
-              >
-                <MoreVertical size={20} />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem onClick={() => setIsEditing(true)}>
-                <Edit2 size={16} className="mr-2" />
-                Edit Goal
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => setShowDeleteConfirm(true)}
-                className="text-red-600 focus:text-red-600"
-              >
-                <Trash2 size={16} className="mr-2" />
-                Delete Goal
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
-        {/* Metadata Tags */}
-        <div className="flex gap-2 flex-wrap">
-          <span
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold"
-            style={{
-              background: 'rgba(255, 140, 66, 0.1)',
-              color: scopeConfig.color,
-              border: `2px solid ${scopeConfig.color}33`,
-            }}
-          >
-            {scopeConfig.icon} {scopeConfig.label}
-          </span>
-          <span
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold"
-            style={{
-              background: 'rgba(147, 51, 234, 0.1)',
-              color: '#9333ea',
-              border: '2px solid rgba(147, 51, 234, 0.3)',
-            }}
-          >
-            {typeConfig.icon} {typeConfig.label}
-          </span>
-          {goal.customDataLabel && (
-            <span
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold"
-              style={{
-                background: 'rgba(100, 116, 139, 0.1)',
-                color: 'var(--warm-gray)',
-                border: '2px solid rgba(100, 116, 139, 0.2)',
-              }}
+          <div className="flex items-center gap-2">
+            <button
+              className="inline-flex items-center gap-2 px-3 min-h-11 rounded-xl bg-card border text-sm font-semibold hover:bg-accent"
+              onClick={() => setIsEditing(true)}
             >
-              📊 {goal.customDataLabel}
-            </span>
-          )}
+              <Edit2 size={16} />
+              Edit goal
+            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  aria-label="Goal actions"
+                  className="p-3 rounded-xl transition-all hover:shadow-md active:scale-95"
+                  style={{
+                    background: 'var(--primary-subtle)',
+                    color: 'var(--primary)',
+                  }}
+                >
+                  <MoreVertical size={20} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem onClick={() => setIsEditing(true)}>
+                  <Edit2 size={16} className="mr-2" />
+                  Edit Goal
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={() => setShowDeleteConfirm(true)}
+                  className="text-destructive focus:text-destructive"
+                >
+                  <Trash2 size={16} className="mr-2" />
+                  Delete Goal
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+        <h1 className="mb-4 break-words">{goal.title}</h1>
+        {goal.description && (
+          <p className="mb-4 whitespace-pre-wrap break-words text-muted-foreground">
+            {goal.description}
+          </p>
+        )}
+        <div className="flex items-center gap-3 flex-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]">
+          <span className="capitalize rounded-lg bg-accent text-primary px-3 py-1 font-semibold">
+            {goal.scope.toLowerCase()}
+          </span>
+          <span>{goal.type === 'TOTAL_TARGET' ? 'Total target' : 'Frequency'}</span>
+          {goal.customDataLabel && <span>{goal.customDataLabel}</span>}
           {goal.parent && (
             <button
-              onClick={() => navigate(`/goals/${goal.parent!.id}`)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:shadow-md"
-              style={{
-                background: 'rgba(59, 130, 246, 0.1)',
-                color: '#3b82f6',
-                border: '2px solid rgba(59, 130, 246, 0.3)',
-              }}
+              className="text-primary underline"
+              onClick={() => navigate('/goals/' + goal.parent!.id)}
             >
               ↑ {goal.parent.title}
             </button>
           )}
-          {goal.children && goal.children.length > 0 && (
-            <span
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold"
-              style={{
-                background: 'rgba(34, 197, 94, 0.1)',
-                color: '#22c55e',
-                border: '2px solid rgba(34, 197, 94, 0.3)',
-              }}
-            >
-              📂 {goal.children.length} {goal.children.length === 1 ? 'subgoal' : 'subgoals'}
+          {!!goal.children?.length && (
+            <span>
+              {goal.children.length} {goal.children.length === 1 ? 'subgoal' : 'subgoals'}
             </span>
           )}
           {goal.endDate && (
-            <span
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold"
-              style={{
-                background: 'rgba(245, 158, 11, 0.1)',
-                color: '#f59e0b',
-                border: '2px solid rgba(245, 158, 11, 0.3)',
-              }}
-            >
-              <Calendar size={14} />
-              Due: {new Date(goal.endDate).toLocaleDateString()}
+            <span className="inline-flex items-center gap-2">
+              <Calendar size={15} />
+              Due {new Date(goal.endDate.split('T')[0] + 'T00:00:00').toLocaleDateString()}
             </span>
           )}
           {isGoalComplete && (
-            <span
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold"
-              style={{
-                background: 'rgba(34, 197, 94, 0.15)',
-                color: '#22c55e',
-                border: '2px solid rgba(34, 197, 94, 0.4)',
-              }}
-            >
-              <CheckCircle2 size={14} />
-              100% Complete
+            <span className="inline-flex items-center gap-2 text-primary">
+              <CheckCircle2 size={16} />
+              Complete
             </span>
           )}
         </div>
@@ -372,22 +295,22 @@ export const GoalDetailsPage = () => {
 
       {/* Completion Message Banner */}
       {completionMessage && (
-        <div className="px-4">
+        <div className="min-w-0">
           <SquircleCard
             className="p-4"
             style={{
               background: completionMessage.includes('✗')
-                ? 'rgba(239, 68, 68, 0.1)'
-                : 'rgba(34, 197, 94, 0.1)',
+                ? 'var(--destructive-bg)'
+                : 'var(--success-bg)',
               borderColor: completionMessage.includes('✗')
-                ? 'rgba(239, 68, 68, 0.3)'
-                : 'rgba(34, 197, 94, 0.3)',
+                ? 'var(--destructive-border)'
+                : 'var(--success-border)',
             }}
           >
             <p
               className="text-sm font-medium text-center"
               style={{
-                color: completionMessage.includes('✗') ? '#ef4444' : '#22c55e',
+                color: completionMessage.includes('✗') ? 'var(--destructive)' : 'var(--success)',
               }}
             >
               {completionMessage}
@@ -398,17 +321,17 @@ export const GoalDetailsPage = () => {
 
       {/* Completion Actions Banner */}
       {isGoalComplete && (
-        <div className="px-4">
+        <div className="min-w-0">
           <SquircleCard
             className="p-5"
             style={{
-              background: 'rgba(34, 197, 94, 0.1)',
-              borderColor: 'rgba(34, 197, 94, 0.3)',
+              background: 'var(--success-bg)',
+              borderColor: 'var(--success-border)',
             }}
           >
             <div className="flex items-center gap-2 mb-3">
-              <CheckCircle2 size={20} style={{ color: '#22c55e' }} />
-              <p className="text-sm font-semibold" style={{ color: '#22c55e' }}>
+              <CheckCircle2 size={20} style={{ color: 'var(--success)' }} />
+              <p className="text-sm font-semibold" style={{ color: 'var(--success)' }}>
                 This goal is marked as completed!
               </p>
             </div>
@@ -422,9 +345,9 @@ export const GoalDetailsPage = () => {
                     : 'hover:shadow-md active:scale-95'
                 }`}
                 style={{
-                  background: 'rgba(100, 116, 139, 0.1)',
+                  background: 'var(--surface-inset)',
                   color: 'var(--warm-gray)',
-                  border: '2px solid rgba(100, 116, 139, 0.2)',
+                  border: '2px solid var(--field-border)',
                 }}
               >
                 {isCompleting ? (
@@ -439,9 +362,9 @@ export const GoalDetailsPage = () => {
                   onClick={() => setIsEditing(true)}
                   className="px-4 py-2 rounded-xl text-sm font-semibold transition-all hover:shadow-md active:scale-95"
                   style={{
-                    background: 'rgba(245, 158, 11, 0.1)',
-                    color: '#f59e0b',
-                    border: '2px solid rgba(245, 158, 11, 0.3)',
+                    background: 'var(--warning-bg)',
+                    color: 'var(--warning)',
+                    border: '2px solid var(--warning-border)',
                   }}
                 >
                   <Calendar size={16} className="inline mr-1.5" />
@@ -454,11 +377,11 @@ export const GoalDetailsPage = () => {
       )}
 
       {/* Progress & Actions Grid */}
-      <div className="px-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Progress Card */}
         <SquircleCard className="lg:col-span-2 p-6">
           <div className="flex items-center gap-2 mb-4">
-            <TrendingUp size={20} style={{ color: 'var(--energizing-orange)' }} />
+            <TrendingUp size={20} style={{ color: 'var(--primary)' }} />
             <div
               className="text-lg font-bold font-display"
               style={{ color: 'var(--deep-charcoal)' }}
@@ -483,7 +406,7 @@ export const GoalDetailsPage = () => {
                   </div>
                   <div
                     className="w-full h-2.5 rounded-full overflow-hidden"
-                    style={{ background: 'rgba(255, 140, 66, 0.1)' }}
+                    style={{ background: 'var(--primary-subtle)' }}
                   >
                     <div
                       className="h-full rounded-full transition-all duration-500"
@@ -525,12 +448,12 @@ export const GoalDetailsPage = () => {
                 </div>
                 <div
                   className="w-full h-3 rounded-full overflow-hidden"
-                  style={{ background: 'rgba(34, 197, 94, 0.1)' }}
+                  style={{ background: 'var(--success-bg)' }}
                 >
                   <div
                     className="h-full rounded-full transition-all duration-500"
                     style={{
-                      background: 'linear-gradient(135deg, #22c55e 0%, #10b981 100%)',
+                      background: 'var(--gradient-primary)',
                       width: `${percent}%`,
                     }}
                   />
@@ -554,7 +477,7 @@ export const GoalDetailsPage = () => {
         {/* Quick Actions Card */}
         <SquircleCard className="p-6">
           <div className="flex items-center gap-2 mb-4">
-            <Target size={20} style={{ color: 'var(--energizing-orange)' }} />
+            <Target size={20} style={{ color: 'var(--primary)' }} />
             <div
               className="text-lg font-bold font-display"
               style={{ color: 'var(--deep-charcoal)' }}
@@ -566,10 +489,10 @@ export const GoalDetailsPage = () => {
             {!isGoalComplete && (
               <button
                 onClick={() => setIsLogging(true)}
-                className="w-full px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-all hover:shadow-lg active:scale-95"
+                className="w-full px-4 py-2.5 rounded-xl text-sm font-semibold text-primary-foreground transition-all hover:shadow-lg active:scale-95"
                 style={{
                   background: 'var(--gradient-primary)',
-                  boxShadow: '0 4px 16px rgba(255, 140, 66, 0.3)',
+                  boxShadow: 'var(--shadow-action)',
                 }}
               >
                 <Plus size={16} className="inline mr-1.5" />
@@ -581,9 +504,9 @@ export const GoalDetailsPage = () => {
                 onClick={() => setIsCreatingTasks(true)}
                 className="w-full px-4 py-2.5 rounded-xl text-sm font-semibold transition-all hover:shadow-md active:scale-95"
                 style={{
-                  background: 'rgba(34, 197, 94, 0.1)',
-                  color: '#22c55e',
-                  border: '2px solid rgba(34, 197, 94, 0.2)',
+                  background: 'var(--success-bg)',
+                  color: 'var(--success)',
+                  border: '2px solid var(--success-border)',
                 }}
               >
                 <Plus size={16} className="inline mr-1.5" />
@@ -594,9 +517,9 @@ export const GoalDetailsPage = () => {
               onClick={() => setIsLinkingTasks(true)}
               className="w-full px-4 py-2.5 rounded-xl text-sm font-semibold transition-all hover:shadow-md active:scale-95"
               style={{
-                background: 'rgba(59, 130, 246, 0.1)',
-                color: '#3b82f6',
-                border: '2px solid rgba(59, 130, 246, 0.2)',
+                background: 'var(--info-bg)',
+                color: 'var(--info)',
+                border: '2px solid var(--info-border)',
               }}
             >
               <Link size={16} className="inline mr-1.5" />
@@ -612,9 +535,9 @@ export const GoalDetailsPage = () => {
                     : 'hover:shadow-md active:scale-95'
                 }`}
                 style={{
-                  background: 'rgba(34, 197, 94, 0.15)',
-                  color: '#22c55e',
-                  border: '2px solid rgba(34, 197, 94, 0.3)',
+                  background: 'var(--success-bg)',
+                  color: 'var(--success)',
+                  border: '2px solid var(--success-border)',
                 }}
               >
                 {isCompleting ? (
@@ -631,7 +554,7 @@ export const GoalDetailsPage = () => {
 
       {/* Tasks & Subgoals Section */}
       {tasksData && (tasksData.goalTasks.length > 0 || tasksData.children.length > 0) && (
-        <div className="px-4">
+        <div className="min-w-0">
           <SquircleCard className="p-6">
             <div className="flex items-center gap-2 mb-4">
               <span className="text-xl">📋</span>
@@ -644,8 +567,8 @@ export const GoalDetailsPage = () => {
               <span
                 className="ml-auto text-xs font-bold px-2.5 py-1 rounded-full"
                 style={{
-                  background: 'rgba(255, 140, 66, 0.1)',
-                  color: 'var(--energizing-orange)',
+                  background: 'var(--primary-subtle)',
+                  color: 'var(--primary)',
                 }}
               >
                 {tasksData.goalTasks.length + tasksData.children.length}
@@ -682,6 +605,7 @@ export const GoalDetailsPage = () => {
                             <TaskCard
                               key={task.id}
                               task={task}
+                              availableGoals={goals}
                               onTaskUpdated={fetchGoalData}
                               onUnlink={async () => {
                                 try {
@@ -700,9 +624,9 @@ export const GoalDetailsPage = () => {
                               onClick={() => setShowAllTasks(true)}
                               className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all hover:shadow-md active:scale-[0.98]"
                               style={{
-                                background: 'rgba(255, 140, 66, 0.08)',
-                                color: 'var(--energizing-orange)',
-                                border: '1.5px dashed rgba(255, 140, 66, 0.3)',
+                                background: 'var(--primary-subtle)',
+                                color: 'var(--primary)',
+                                border: '1.5px dashed var(--primary-border)',
                               }}
                             >
                               See all {incompleteTasks.length} incomplete tasks →
@@ -713,9 +637,9 @@ export const GoalDetailsPage = () => {
                               onClick={() => setShowAllTasks(true)}
                               className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all hover:shadow-md active:scale-[0.98]"
                               style={{
-                                background: 'rgba(34, 197, 94, 0.08)',
-                                color: '#22c55e',
-                                border: '1.5px dashed rgba(34, 197, 94, 0.3)',
+                                background: 'var(--success-bg)',
+                                color: 'var(--success)',
+                                border: '1.5px dashed var(--success-border)',
                               }}
                             >
                               Show {completedTasks.length} completed ✓
@@ -726,9 +650,9 @@ export const GoalDetailsPage = () => {
                               onClick={() => setShowAllTasks(false)}
                               className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all hover:shadow-md active:scale-[0.98]"
                               style={{
-                                background: 'rgba(100, 116, 139, 0.08)',
+                                background: 'var(--surface-inset)',
                                 color: 'var(--warm-gray)',
-                                border: '1.5px dashed rgba(100, 116, 139, 0.3)',
+                                border: '1.5px dashed var(--field-border)',
                               }}
                             >
                               Show less ↑
@@ -783,7 +707,7 @@ export const GoalDetailsPage = () => {
 
       {/* Empty Tasks State */}
       {tasksData && tasksData.goalTasks.length === 0 && tasksData.children.length === 0 && (
-        <div className="px-4">
+        <div className="min-w-0">
           <SquircleCard className="p-8 text-center">
             <div className="text-5xl mb-3">📋</div>
             <div
@@ -800,9 +724,9 @@ export const GoalDetailsPage = () => {
                 onClick={() => setIsCreatingTasks(true)}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all hover:shadow-md"
                 style={{
-                  background: 'rgba(34, 197, 94, 0.1)',
-                  color: '#22c55e',
-                  border: '2px solid rgba(34, 197, 94, 0.2)',
+                  background: 'var(--success-bg)',
+                  color: 'var(--success)',
+                  border: '2px solid var(--success-border)',
                 }}
               >
                 <Plus size={16} />
@@ -812,9 +736,9 @@ export const GoalDetailsPage = () => {
                 onClick={() => setIsLinkingTasks(true)}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all hover:shadow-md"
                 style={{
-                  background: 'rgba(59, 130, 246, 0.1)',
-                  color: '#3b82f6',
-                  border: '2px solid rgba(59, 130, 246, 0.2)',
+                  background: 'var(--info-bg)',
+                  color: 'var(--info)',
+                  border: '2px solid var(--info-border)',
                 }}
               >
                 <Link size={16} />
@@ -826,7 +750,7 @@ export const GoalDetailsPage = () => {
       )}
 
       {/* Activities Section */}
-      <div className="px-4">
+      <div className="min-w-0">
         <SquircleCard className="p-6">
           <Accordion
             type="single"
@@ -862,6 +786,7 @@ export const GoalDetailsPage = () => {
         goal={goal}
         onSave={() => {
           fetchGoalData();
+          void refreshGoals();
           setIsEditing(false);
         }}
       />

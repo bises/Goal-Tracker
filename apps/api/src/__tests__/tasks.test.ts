@@ -110,6 +110,27 @@ beforeEach(() => {
   (ensureUser as jest.Mock).mockResolvedValue(mockUser);
 });
 
+describe('GET /api/tasks/:id', () => {
+  it('selects the schedule, priority and completion fields for the owner’s task', async () => {
+    (prisma.task.findFirst as jest.Mock).mockResolvedValue(mockTask);
+    await request(app).get('/api/tasks/1').expect(200);
+    expect(prisma.task.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: mockTask.id, userId: mockUser.id },
+        select: expect.objectContaining({
+          scheduledDate: true,
+          scheduledTime: true,
+          estimatedCompletionDate: true,
+          estimatedDurationMinutes: true,
+          category: true,
+          priority: true,
+          completedAt: true,
+        }),
+      })
+    );
+  });
+});
+
 describe('GET /api/tasks', () => {
   it('filters explicitly started tasks and selects the state in paginated results', async () => {
     (prisma.task.findMany as jest.Mock).mockResolvedValue([{ ...mockTask, isInProgress: true }]);

@@ -112,16 +112,16 @@ export const LinkTasksSheet = ({ isOpen, onClose, goal, onTasksLinked }: LinkTas
       }}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 bg-black/60" style={{ zIndex: 1300 }} />
+        <Drawer.Overlay className="fixed inset-0 bg-overlay/60" style={{ zIndex: 1300 }} />
         <Drawer.Content
           className="fixed bottom-0 left-0 right-0 flex flex-col rounded-t-[24px] overflow-hidden"
-          style={{ background: 'var(--peach-cream)', zIndex: 1400, ...drawerStyle('85dvh') }}
+          style={{ background: 'var(--bg-color)', zIndex: 1400, ...drawerStyle('85dvh') }}
           aria-describedby="link-tasks-description"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           {/* Handle */}
           <div
-            className={`mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-gray-300 ${isKeyboardOpen ? 'mt-2 mb-1' : 'mt-4 mb-4'}`}
+            className={`mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-handle ${isKeyboardOpen ? 'mt-2 mb-1' : 'mt-4 mb-4'}`}
           />
 
           {/* Header */}
@@ -162,8 +162,8 @@ export const LinkTasksSheet = ({ isOpen, onClose, goal, onTasksLinked }: LinkTas
             <div
               className="p-4 rounded-2xl mb-4"
               style={{
-                background: 'rgba(255, 140, 66, 0.08)',
-                border: '1px solid rgba(255, 140, 66, 0.15)',
+                background: 'var(--primary-subtle)',
+                border: '1px solid var(--primary-highlight)',
               }}
             >
               <p
@@ -187,7 +187,7 @@ export const LinkTasksSheet = ({ isOpen, onClose, goal, onTasksLinked }: LinkTas
                 style={{
                   borderColor: 'var(--card-border)',
                   color: 'var(--deep-charcoal)',
-                  background: 'white',
+                  background: 'var(--card-bg)',
                 }}
               />
             </div>
@@ -204,7 +204,7 @@ export const LinkTasksSheet = ({ isOpen, onClose, goal, onTasksLinked }: LinkTas
             ) : (
               <div
                 className="rounded-xl border overflow-hidden"
-                style={{ borderColor: 'var(--card-border)', background: 'white' }}
+                style={{ borderColor: 'var(--card-border)', background: 'var(--card-bg)' }}
               >
                 {filteredTasks.map((task, idx) => {
                   const isSelected = selectedTaskIds.has(task.id);
@@ -212,20 +212,20 @@ export const LinkTasksSheet = ({ isOpen, onClose, goal, onTasksLinked }: LinkTas
                     <div
                       key={task.id}
                       onClick={() => toggleTask(task.id)}
-                      className="flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors active:bg-gray-50"
+                      className="flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors active:bg-muted"
                       style={{
                         borderBottom:
                           idx < filteredTasks.length - 1 ? '1px solid var(--card-border)' : 'none',
-                        background: isSelected ? 'rgba(255, 140, 66, 0.06)' : 'transparent',
+                        background: isSelected ? 'var(--primary-faint)' : 'transparent',
                       }}
                     >
                       {/* Checkbox */}
                       <div
                         className="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 transition-all"
                         style={{
-                          background: isSelected ? 'var(--energizing-orange)' : 'transparent',
+                          background: isSelected ? 'var(--primary)' : 'transparent',
                           border: isSelected
-                            ? '2px solid var(--energizing-orange)'
+                            ? '2px solid var(--primary)'
                             : '2px solid var(--card-border)',
                         }}
                       >

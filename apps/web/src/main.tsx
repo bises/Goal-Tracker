@@ -6,7 +6,9 @@ import App from './App';
 import { GoalProvider } from './contexts/GoalContext';
 import { TaskProvider } from './contexts/TaskContext';
 import { ToastProvider } from './contexts/ToastContext';
+import '@fontsource-variable/dm-sans/index.css';
 import './styles/design-system.css';
+import './styles/workspace.css';
 
 const domain = import.meta.env.VITE_AUTH0_DOMAIN;
 const clientId = import.meta.env.VITE_AUTH0_CLIENT_ID;

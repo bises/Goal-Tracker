@@ -145,8 +145,8 @@ export const ActivitiesListComponent: React.FC<ActivitiesListComponentProps> = (
             key={p.id}
             className="flex justify-between items-center rounded-xl p-4 transition-all hover:shadow-sm"
             style={{
-              background: 'rgba(255, 140, 66, 0.04)',
-              border: '1px solid rgba(255, 140, 66, 0.08)',
+              background: 'var(--primary-faint)',
+              border: '1px solid var(--primary-subtle)',
             }}
           >
             <div className="min-w-0 flex-1">
@@ -184,12 +184,12 @@ export const ActivitiesListComponent: React.FC<ActivitiesListComponentProps> = (
           <Pagination>
             <PaginationContent>
               <PaginationItem>
-                <PaginationPrevious
+                <PaginationPrevious disabled={page===1}
                   onClick={() => handlePageChange(page - 1)}
                   className={
                     page === 1
                       ? 'pointer-events-none opacity-50'
-                      : 'cursor-pointer hover:bg-orange-50'
+                      : 'cursor-pointer hover:bg-accent'
                   }
                 />
               </PaginationItem>
@@ -208,9 +208,9 @@ export const ActivitiesListComponent: React.FC<ActivitiesListComponentProps> = (
                       style={
                         page === pageNum
                           ? {
-                              background: 'var(--energizing-orange)',
-                              color: 'white',
-                              borderColor: 'var(--energizing-orange)',
+                              background: 'var(--primary)',
+                              color: 'var(--primary-foreground)',
+                              borderColor: 'var(--primary)',
                             }
                           : {}
                       }
@@ -222,12 +222,12 @@ export const ActivitiesListComponent: React.FC<ActivitiesListComponentProps> = (
               )}
 
               <PaginationItem>
-                <PaginationNext
+                <PaginationNext disabled={page===totalPages}
                   onClick={() => handlePageChange(page + 1)}
                   className={
                     page === totalPages
                       ? 'pointer-events-none opacity-50'
-                      : 'cursor-pointer hover:bg-orange-50'
+                      : 'cursor-pointer hover:bg-accent'
                   }
                 />
               </PaginationItem>

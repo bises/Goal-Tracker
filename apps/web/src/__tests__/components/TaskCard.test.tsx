@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { taskApi } from '../../api';
@@ -42,11 +43,17 @@ describe('TaskCard Component - Issue #4 Resilience & Optimistic Updates', () => 
     const onTaskUpdated = vi.fn();
 
     render(
-      <ToastProvider>
-        <TaskCard task={mockTask} onTaskUpdated={onTaskUpdated} />
-      </ToastProvider>
+      <MemoryRouter>
+        <ToastProvider>
+          <TaskCard task={mockTask} onTaskUpdated={onTaskUpdated} />
+        </ToastProvider>
+      </MemoryRouter>
     );
 
+    expect(screen.getByRole('link', { name: /Test Task Resilience/ })).toHaveAttribute(
+      'href',
+      '/tasks/task-123'
+    );
     const toggleButton = screen.getByRole('button', { name: /mark complete/i });
     expect(toggleButton).not.toBeDisabled();
 
@@ -82,9 +89,11 @@ describe('TaskCard Component - Issue #4 Resilience & Optimistic Updates', () => 
     vi.mocked(taskApi.toggleComplete).mockRejectedValueOnce(new Error('Network failure'));
 
     render(
-      <ToastProvider>
-        <TaskCard task={mockTask} />
-      </ToastProvider>
+      <MemoryRouter>
+        <ToastProvider>
+          <TaskCard task={mockTask} />
+        </ToastProvider>
+      </MemoryRouter>
     );
 
     const toggleButton = screen.getByRole('button', { name: /mark complete/i });
@@ -104,9 +113,18 @@ describe('TaskCard Component - Issue #4 Resilience & Optimistic Updates', () => 
 
   it('marks a pending task in progress and displays its state', async () => {
     vi.mocked(taskApi.setInProgress).mockResolvedValueOnce({ ...mockTask, isInProgress: true });
-    render(<ToastProvider><TaskCard task={mockTask} /></ToastProvider>);
+    render(
+      <MemoryRouter>
+        <ToastProvider>
+          <TaskCard task={mockTask} />
+        </ToastProvider>
+      </MemoryRouter>
+    );
     fireEvent.keyDown(screen.getByRole('button', { name: 'Task actions' }), { key: 'Enter' });
-    expect(await screen.findByRole('menuitem', { name: 'Change history' })).toHaveAttribute('href', `/tasks/${mockTask.id}#history`);
+    expect(await screen.findByRole('menuitem', { name: 'Change history' })).toHaveAttribute(
+      'href',
+      `/tasks/${mockTask.id}#history`
+    );
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Mark in progress' }));
     await waitFor(() => expect(taskApi.setInProgress).toHaveBeenCalledWith(mockTask.id, true));
     expect(await screen.findByText('In progress')).toBeInTheDocument();

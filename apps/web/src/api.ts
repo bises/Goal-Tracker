@@ -238,7 +238,7 @@ export const taskApi = {
   },
 
   fetchTasks: async (params?: {
-    status?: 'pending' | 'completed';
+    status?: 'pending' | 'in_progress' | 'completed';
     page?: number;
     limit?: number;
     month?: string;

@@ -73,16 +73,16 @@ export const AddProgressSheet = ({ isOpen, onClose, goal, onUpdated }: AddProgre
       }}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 bg-black/60" style={{ zIndex: 1300 }} />
+        <Drawer.Overlay className="fixed inset-0 bg-overlay/60" style={{ zIndex: 1300 }} />
         <Drawer.Content
           className="fixed bottom-0 left-0 right-0 flex flex-col rounded-t-[24px] overflow-hidden"
-          style={{ background: 'var(--peach-cream)', zIndex: 1400, ...drawerStyle('80dvh') }}
+          style={{ background: 'var(--bg-color)', zIndex: 1400, ...drawerStyle('80dvh') }}
           aria-describedby="progress-sheet-description"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           {/* Handle */}
           <div
-            className={`mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-gray-300 ${isKeyboardOpen ? 'mt-2 mb-1' : 'mt-4 mb-4'}`}
+            className={`mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-handle ${isKeyboardOpen ? 'mt-2 mb-1' : 'mt-4 mb-4'}`}
           />
 
           {/* Header */}
@@ -124,8 +124,8 @@ export const AddProgressSheet = ({ isOpen, onClose, goal, onUpdated }: AddProgre
               <div
                 className="p-4 rounded-2xl"
                 style={{
-                  background: 'rgba(255, 140, 66, 0.08)',
-                  border: '1px solid rgba(255, 140, 66, 0.15)',
+                  background: 'var(--primary-subtle)',
+                  border: '1px solid var(--primary-highlight)',
                 }}
               >
                 <p
@@ -154,7 +154,7 @@ export const AddProgressSheet = ({ isOpen, onClose, goal, onUpdated }: AddProgre
                     onClick={decrement}
                     className="w-12 h-12 rounded-2xl flex items-center justify-center transition-all active:scale-90"
                     style={{
-                      background: 'white',
+                      background: 'var(--card-bg)',
                       border: '1px solid var(--card-border)',
                       color: 'var(--deep-charcoal)',
                     }}
@@ -171,7 +171,7 @@ export const AddProgressSheet = ({ isOpen, onClose, goal, onUpdated }: AddProgre
                     style={{
                       borderColor: 'var(--card-border)',
                       color: 'var(--deep-charcoal)',
-                      background: 'white',
+                      background: 'var(--card-bg)',
                     }}
                   />
                   <button
@@ -180,8 +180,8 @@ export const AddProgressSheet = ({ isOpen, onClose, goal, onUpdated }: AddProgre
                     className="w-12 h-12 rounded-2xl flex items-center justify-center transition-all active:scale-90"
                     style={{
                       background: 'var(--gradient-primary)',
-                      color: 'white',
-                      boxShadow: '0 4px 12px rgba(255, 140, 66, 0.3)',
+                      color: 'var(--primary-foreground)',
+                      boxShadow: 'var(--shadow-action)',
                     }}
                   >
                     <Plus size={20} />
@@ -210,7 +210,7 @@ export const AddProgressSheet = ({ isOpen, onClose, goal, onUpdated }: AddProgre
                   </div>
                   <div
                     className="w-full h-3 rounded-full overflow-hidden"
-                    style={{ background: 'rgba(255, 140, 66, 0.1)' }}
+                    style={{ background: 'var(--primary-subtle)' }}
                   >
                     <div
                       className="h-full rounded-full transition-all duration-300"
@@ -231,7 +231,7 @@ export const AddProgressSheet = ({ isOpen, onClose, goal, onUpdated }: AddProgre
                     style={{ color: 'var(--deep-charcoal)' }}
                   >
                     {goal.customDataLabel}{' '}
-                    <span style={{ color: 'var(--energizing-orange)' }}>*</span>
+                    <span style={{ color: 'var(--primary)' }}>*</span>
                   </label>
                   <input
                     value={customData}
@@ -242,7 +242,7 @@ export const AddProgressSheet = ({ isOpen, onClose, goal, onUpdated }: AddProgre
                     style={{
                       borderColor: 'var(--card-border)',
                       color: 'var(--deep-charcoal)',
-                      background: 'white',
+                      background: 'var(--card-bg)',
                     }}
                   />
                 </div>
@@ -268,7 +268,7 @@ export const AddProgressSheet = ({ isOpen, onClose, goal, onUpdated }: AddProgre
                   style={{
                     borderColor: 'var(--card-border)',
                     color: 'var(--deep-charcoal)',
-                    background: 'white',
+                    background: 'var(--card-bg)',
                   }}
                 />
               </div>

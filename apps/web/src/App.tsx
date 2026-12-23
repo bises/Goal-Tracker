@@ -1,8 +1,8 @@
 import { useAuth0 } from '@auth0/auth0-react';
-import { useEffect, useState } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { setAuthTokenProvider } from './api';
-import { BottomNav } from './components/BottomNav';
+import { getTodayString } from '@goal-tracker/shared';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { TaskEditSheet } from './components/TaskEditSheet';
 import { TopNavBar } from './components/TopNavBar';
@@ -23,9 +23,15 @@ function App() {
   const { refreshTasks } = useTaskContext();
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
 
+  const { pathname } = useLocation();
+  const [taskVersion, setTaskVersion] = useState(0);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
   // Setup Auth0 token provider for API calls.
   // Per Auth0 docs: handle refresh token failures by redirecting to login.
-  useEffect(() => {
+  useLayoutEffect(() => {
     setAuthTokenProvider(async () => {
       try {
         const token = await getAccessTokenSilently();
@@ -56,15 +62,8 @@ function App() {
 
   return (
     <div className="w-full">
-      {isAuthenticated && <TopNavBar />}
-
-      <div
-        className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-4 sm:py-6 md:py-8 w-full"
-        style={{
-          paddingTop: isAuthenticated ? '5rem' : undefined,
-          paddingBottom: isAuthenticated ? '5rem' : undefined,
-        }}
-      >
+      {isAuthenticated && <TopNavBar onAddClick={() => setIsTaskModalOpen(true)} />}
+      <div className={isAuthenticated ? 'workspace' : undefined}>
         <Routes>
           <Route
             path="/"
@@ -94,7 +93,7 @@ function App() {
             path="/tasks"
             element={
               <ProtectedRoute>
-                <TasksPage />
+                <TasksPage taskVersion={taskVersion} />
               </ProtectedRoute>
             }
           />
@@ -106,7 +105,14 @@ function App() {
               </ProtectedRoute>
             }
           />
-          <Route path="/projects/:id?" element={<ProtectedRoute><ProjectsPage /></ProtectedRoute>} />
+          <Route
+            path="/projects/:id?"
+            element={
+              <ProtectedRoute>
+                <ProjectsPage />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/ideas"
             element={
@@ -127,7 +133,7 @@ function App() {
             path="/planner"
             element={
               <ProtectedRoute>
-                <PlannerPage />
+                <PlannerPage taskVersion={taskVersion} />
               </ProtectedRoute>
             }
           />
@@ -137,8 +143,10 @@ function App() {
       {isAuthenticated && isTaskModalOpen && (
         <TaskEditSheet
           isOpen={isTaskModalOpen}
+          initialDate={pathname === '/' ? getTodayString() : undefined}
           onClose={() => setIsTaskModalOpen(false)}
           onSave={() => {
+            setTaskVersion((v) => v + 1);
             refreshTasks();
             refreshGoals();
             setIsTaskModalOpen(false);
@@ -146,8 +154,6 @@ function App() {
           availableGoals={goals}
         />
       )}
-
-      {isAuthenticated && <BottomNav onAddClick={() => setIsTaskModalOpen(true)} />}
     </div>
   );
 }

@@ -84,7 +84,7 @@ export function TimePickerDialog({
           style={{
             borderColor: 'var(--card-border)',
             color: value ? 'var(--deep-charcoal)' : 'var(--warm-gray)',
-            background: 'white',
+            background: 'var(--card-bg)',
           }}
         >
           <span className="truncate">
@@ -97,8 +97,8 @@ export function TimePickerDialog({
         </button>
       </DialogTrigger>
       <DialogContent
-        className="w-[calc(100vw-2rem)] max-w-[320px] p-0 !bg-white !border-[var(--card-border)]"
-        style={{ background: 'white' }}
+        className="w-[calc(100vw-2rem)] max-w-[320px] p-0 !bg-card !border-[var(--card-border)]"
+        style={{ background: 'var(--card-bg)' }}
       >
         <DialogTitle className="sr-only">Select Time</DialogTitle>
         <div className="p-4">
@@ -128,8 +128,8 @@ export function TimePickerDialog({
                     onClick={() => setHours(String(h))}
                     className="w-full py-2.5 text-center text-base font-medium transition-colors"
                     style={{
-                      background: isActive ? 'var(--energizing-orange)' : 'transparent',
-                      color: isActive ? 'white' : 'var(--deep-charcoal)',
+                      background: isActive ? 'var(--primary)' : 'transparent',
+                      color: isActive ? 'var(--primary-foreground)' : 'var(--deep-charcoal)',
                     }}
                   >
                     {h}
@@ -155,8 +155,8 @@ export function TimePickerDialog({
                     onClick={() => setMinutes(mStr)}
                     className="w-full py-2.5 text-center text-base font-medium transition-colors"
                     style={{
-                      background: isActive ? 'var(--energizing-orange)' : 'transparent',
-                      color: isActive ? 'white' : 'var(--deep-charcoal)',
+                      background: isActive ? 'var(--primary)' : 'transparent',
+                      color: isActive ? 'var(--primary-foreground)' : 'var(--deep-charcoal)',
                     }}
                   >
                     {mStr}
@@ -179,8 +179,8 @@ export function TimePickerDialog({
                     onClick={() => setPeriod(p)}
                     className="flex-1 text-center text-sm font-semibold transition-colors"
                     style={{
-                      background: isActive ? 'var(--energizing-orange)' : 'white',
-                      color: isActive ? 'white' : 'var(--deep-charcoal)',
+                      background: isActive ? 'var(--primary)' : 'var(--card-bg)',
+                      color: isActive ? 'var(--primary-foreground)' : 'var(--deep-charcoal)',
                     }}
                   >
                     {p}
@@ -199,7 +199,7 @@ export function TimePickerDialog({
               style={{
                 borderColor: 'var(--card-border)',
                 color: 'var(--deep-charcoal)',
-                background: 'white',
+                background: 'var(--card-bg)',
               }}
             >
               Clear
@@ -209,8 +209,8 @@ export function TimePickerDialog({
               onClick={handleSet}
               className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition-colors"
               style={{
-                background: 'var(--energizing-orange)',
-                color: 'white',
+                background: 'var(--primary)',
+                color: 'var(--primary-foreground)',
               }}
             >
               Set Time

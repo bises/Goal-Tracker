@@ -14,16 +14,17 @@ import { Spinner } from '../components/ui/spinner';
 import { useGoalContext } from '../contexts/GoalContext';
 import { Task } from '../types';
 
-type TaskStatus = 'pending' | 'completed';
+const taskLabels = { pending: 'Pending', in_progress: 'In progress', completed: 'Completed' };
+type TaskStatus = keyof typeof taskLabels;
 
 const TASKS_PER_PAGE = 10;
 
 const isValidTab = (value: string | null): value is TaskStatus =>
-  value === 'pending' || value === 'completed';
+  value === 'pending' || value === 'completed' || value === 'in_progress';
 
 const formatDateDisplay = (date: string) => format(new Date(date + 'T00:00:00'), 'MMMM d, yyyy');
 
-export const TasksPage = () => {
+export const TasksPage = ({ taskVersion = 0 }: { taskVersion?: number }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { goals, fetchGoals } = useGoalContext();
   const initialTab = searchParams.get('tab');
@@ -58,6 +59,10 @@ export const TasksPage = () => {
 
         if (cancelled) return;
         const paginatedData = data as PaginatedTasksResponse;
+        if (page > 1 && !paginatedData.tasks.length && page > paginatedData.pagination.totalPages) {
+          setPage(Math.max(1, paginatedData.pagination.totalPages));
+          return;
+        }
         setTasks(paginatedData.tasks);
         setTotalPages(paginatedData.pagination.totalPages);
         setTotal(paginatedData.pagination.total);
@@ -74,13 +79,14 @@ export const TasksPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [activeTab, page, selectedDate, fetchTrigger]);
+  }, [activeTab, page, selectedDate, fetchTrigger, taskVersion]);
 
   // Sync search params → state for browser back/forward and in-app navigation
   useEffect(() => {
     const tab = searchParams.get('tab');
     const date = searchParams.get('date');
-    if (isValidTab(tab) && tab !== activeTab) setActiveTab(tab);
+    setPage(1);
+    setActiveTab(isValidTab(tab) ? tab : 'pending');
     if ((date ?? null) !== selectedDate) setSelectedDate(date);
   }, [searchParams]);
 
@@ -112,121 +118,52 @@ export const TasksPage = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pt-6">
-      {/* Error Alert */}
-      {error && (
-        <div className="px-4">
-          <Alert variant="destructive" className="rounded-2xl border-2">
-            <ServerOff className="h-5 w-5" />
-            <AlertTitle className="font-display">Cannot Connect to Database</AlertTitle>
-            <AlertDescription className="space-y-3">
-              <p>The database is not running. Please start it using:</p>
-              <code className="block p-2 rounded-lg bg-black/5 text-xs font-mono">
-                docker-compose up -d postgres
-              </code>
-              <Button
-                onClick={() => {
-                  setError(null);
-                  refetch();
-                }}
-                disabled={loading}
-                size="sm"
-                className="mt-2"
-                style={{ background: 'var(--gradient-primary)' }}
-              >
-                <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-                {loading ? 'Retrying...' : 'Retry Connection'}
-              </Button>
-            </AlertDescription>
-          </Alert>
-        </div>
-      )}
-
-      {/* Header */}
-      <div className="px-4">
-        <div
-          className="text-3xl font-bold font-display mb-2"
-          style={{ color: 'var(--deep-charcoal)' }}
-        >
-          Tasks
-        </div>
-        <p className="text-sm" style={{ color: 'var(--warm-gray)' }}>
-          Manage and organize all your tasks
-        </p>
-      </div>
-
-      {/* Tabs */}
-      <div className="px-4">
-        <div
-          className="flex w-full rounded-2xl p-1"
-          style={{ background: 'rgba(255, 140, 66, 0.1)' }}
-        >
-          <button
-            onClick={() => handleTabChange('pending')}
-            className="flex-1 py-2 rounded-xl font-semibold text-sm transition-all"
-            style={{
-              background: activeTab === 'pending' ? 'var(--energizing-orange)' : 'transparent',
-              color: activeTab === 'pending' ? 'white' : 'var(--deep-charcoal)',
-            }}
-          >
-            Pending {activeTab === 'pending' && `(${total})`}
-          </button>
-          <button
-            onClick={() => handleTabChange('completed')}
-            className="flex-1 py-2 rounded-xl font-semibold text-sm transition-all"
-            style={{
-              background: activeTab === 'completed' ? '#22C55E' : 'transparent',
-              color: activeTab === 'completed' ? 'white' : 'var(--deep-charcoal)',
-            }}
-          >
-            Completed {activeTab === 'completed' && `(${total})`}
-          </button>
-        </div>
-      </div>
-
-      {/* Date Filter */}
-      <div className="px-4">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setIsDatePickerOpen(true)}
-            className="flex-1 flex items-center gap-3 px-4 py-2 rounded-xl border-2 text-sm font-medium transition-colors hover:bg-gray-50"
-            style={{
-              borderColor: selectedDate ? 'var(--energizing-orange)' : '#E5E7EB',
-              color: selectedDate ? 'var(--deep-charcoal)' : 'var(--warm-gray)',
-            }}
-          >
-            <CalendarIcon className="h-4 w-4 flex-shrink-0" />
-            <span className="text-left flex-1">
-              {selectedDate ? formatDateDisplay(selectedDate) : 'Filter by date'}
-            </span>
-          </button>
-          {selectedDate && (
-            <button
-              onClick={() => handleDateChange(null)}
-              className="px-4 py-2 rounded-xl border-2 flex items-center gap-2 text-sm font-medium transition-colors hover:bg-gray-50"
-              style={{
-                borderColor: '#E5E7EB',
-                color: 'var(--warm-gray)',
-              }}
-            >
-              <XCircle className="h-4 w-4" />
-              Clear
+    <main className="page-stack">
+      <h1>Tasks</h1>
+      <div className="toolbar">
+        <div className="segments" role="group" aria-label="Task status">
+          {(Object.keys(taskLabels) as TaskStatus[]).map((tab) => (
+            <button key={tab} aria-pressed={activeTab === tab} onClick={() => handleTabChange(tab)}>
+              {taskLabels[tab]} {activeTab === tab && !loading && !error && '(' + total + ')'}
             </button>
+          ))}
+        </div>
+        <div className="flex items-center flex-wrap gap-2">
+          <Button variant="outline" className="min-h-11" onClick={() => setIsDatePickerOpen(true)}>
+            <CalendarIcon />
+            {selectedDate ? formatDateDisplay(selectedDate) : 'Filter by date'}
+          </Button>
+          {selectedDate && (
+            <Button
+              variant="ghost"
+              className="min-h-11"
+              aria-label="Clear date"
+              onClick={() => handleDateChange(null)}
+            >
+              <XCircle />
+              Clear
+            </Button>
           )}
         </div>
-        {selectedDate && (
-          <p className="mt-2 text-xs" style={{ color: 'var(--warm-gray)' }}>
-            Showing tasks for {formatDateDisplay(selectedDate)}
-          </p>
-        )}
       </div>
-
+      {error && (
+        <Alert variant="destructive">
+          <ServerOff />
+          <AlertTitle>Couldn’t load tasks</AlertTitle>
+          <AlertDescription>
+            <Button variant="outline" onClick={refetch}>
+              <RefreshCw />
+              Retry
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
       {/* Loading State */}
       {loading && (
         <SquircleCard className="p-8 text-center">
           <Spinner
             className="w-12 h-12 mx-auto mb-4"
-            style={{ color: 'var(--energizing-orange)' }}
+            style={{ color: 'var(--primary)' }}
           />
           <p className="text-sm" style={{ color: 'var(--warm-gray)' }}>
             Loading tasks...
@@ -235,8 +172,8 @@ export const TasksPage = () => {
       )}
 
       {/* Task List */}
-      {!loading && tasks.length > 0 && (
-        <div className="space-y-3">
+      {!loading && !error && tasks.length > 0 && (
+        <div className="surface">
           {tasks.map((task) => (
             <TaskCard key={task.id} task={task} availableGoals={goals} onTaskUpdated={refetch} />
           ))}
@@ -246,16 +183,18 @@ export const TasksPage = () => {
       {/* Empty State */}
       {!loading && !error && tasks.length === 0 && (
         <SquircleCard className="p-8 text-center">
-          <div className="text-5xl mb-4">{activeTab === 'pending' ? '📝' : '✅'}</div>
+          <CalendarIcon className="mx-auto mb-4 text-primary" />
           <div className="text-lg font-semibold mb-2" style={{ color: 'var(--deep-charcoal)' }}>
-            No {activeTab} tasks{selectedDate ? ' for this date' : ''}
+            No tasks with status “{taskLabels[activeTab]}”{selectedDate ? ' for this date' : ''}
           </div>
           <p className="text-sm" style={{ color: 'var(--warm-gray)' }}>
             {selectedDate
               ? `No ${activeTab} tasks scheduled for ${formatDateDisplay(selectedDate!)}`
               : activeTab === 'pending'
                 ? 'Create some tasks to get started!'
-                : "You haven't completed any tasks yet."}
+                : activeTab === 'in_progress'
+                  ? 'Start a pending task from its actions menu.'
+                  : "You haven't completed any tasks yet."}
           </p>
         </SquircleCard>
       )}
@@ -269,7 +208,7 @@ export const TasksPage = () => {
 
       {/* Date Filter Calendar Modal */}
       <Dialog open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-md p-0 bg-white border-gray-200">
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-md p-0 bg-card border-border">
           <DialogHeader className="p-4 pb-0">
             <DialogTitle
               className="text-lg font-bold font-display"
@@ -290,6 +229,6 @@ export const TasksPage = () => {
           />
         </DialogContent>
       </Dialog>
-    </div>
+    </main>
   );
 };

@@ -43,8 +43,8 @@ const SegmentedControl = <T extends string>({
             onClick={() => onChange(isActive ? '' : opt.value)}
             className={`flex-1 text-center font-medium transition-colors ${isSmall ? 'py-2 text-xs' : 'py-2.5 text-sm'}`}
             style={{
-              background: isActive ? 'var(--energizing-orange)' : 'white',
-              color: isActive ? 'white' : 'var(--deep-charcoal)',
+              background: isActive ? 'var(--primary)' : 'var(--card-bg)',
+              color: isActive ? 'var(--primary-foreground)' : 'var(--deep-charcoal)',
               borderRight: idx < options.length - 1 ? '1px solid var(--card-border)' : 'none',
             }}
           >
@@ -57,15 +57,15 @@ const SegmentedControl = <T extends string>({
 };
 
 // ─── Category Pill Group ────────────────────────────────────────────────────
-const CATEGORY_OPTIONS: { value: TaskCategory; emoji: string; label: string }[] = [
-  { value: 'WORK', emoji: '💼', label: 'Work' },
-  { value: 'PERSONAL', emoji: '👤', label: 'Personal' },
-  { value: 'HEALTH', emoji: '🏃', label: 'Health' },
-  { value: 'LEARNING', emoji: '📚', label: 'Learning' },
-  { value: 'FINANCE', emoji: '💰', label: 'Finance' },
-  { value: 'SOCIAL', emoji: '👥', label: 'Social' },
-  { value: 'HOUSEHOLD', emoji: '🏠', label: 'Home' },
-  { value: 'OTHER', emoji: '📌', label: 'Other' },
+const CATEGORY_OPTIONS: { value: TaskCategory; label: string }[] = [
+  { value: 'WORK', label: 'Work' },
+  { value: 'PERSONAL', label: 'Personal' },
+  { value: 'HEALTH', label: 'Health' },
+  { value: 'LEARNING', label: 'Learning' },
+  { value: 'FINANCE', label: 'Finance' },
+  { value: 'SOCIAL', label: 'Social' },
+  { value: 'HOUSEHOLD', label: 'Home' },
+  { value: 'OTHER', label: 'Other' },
 ];
 
 const CategoryPills = ({
@@ -83,14 +83,14 @@ const CategoryPills = ({
           key={cat.value}
           type="button"
           onClick={() => onChange(isActive ? '' : cat.value)}
-          className="px-3 py-1.5 rounded-full text-sm font-medium transition-colors border"
+          className="px-3 py-2 rounded-xl text-sm font-medium transition-colors border"
           style={{
-            background: isActive ? 'var(--energizing-orange)' : 'white',
-            color: isActive ? 'white' : 'var(--deep-charcoal)',
-            borderColor: isActive ? 'var(--energizing-orange)' : 'var(--card-border)',
+            background: isActive ? 'var(--primary)' : 'var(--card-bg)',
+            color: isActive ? 'var(--primary-foreground)' : 'var(--deep-charcoal)',
+            borderColor: isActive ? 'var(--primary)' : 'var(--card-border)',
           }}
         >
-          {cat.emoji} {cat.label}
+          {cat.label}
         </button>
       );
     })}
@@ -99,9 +99,9 @@ const CategoryPills = ({
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 const PRIORITY_OPTIONS: SegmentOption<TaskPriority>[] = [
-  { value: 'HIGH', label: '🔴 High' },
-  { value: 'MEDIUM', label: '🟡 Med' },
-  { value: 'LOW', label: '🟢 Low' },
+  { value: 'HIGH', label: 'High' },
+  { value: 'MEDIUM', label: 'Medium' },
+  { value: 'LOW', label: 'Low' },
 ];
 
 const DURATION_UNIT_OPTIONS: SegmentOption<'minutes' | 'hours' | 'days'>[] = [
@@ -115,6 +115,8 @@ interface TaskEditSheetProps {
   isOpen: boolean;
   onClose: () => void;
   task?: Task | null;
+  initialDate?: string;
+  initialTime?: string;
   onSave?: () => void;
   availableGoals?: Goal[];
 }
@@ -131,6 +133,8 @@ export const TaskEditSheet = ({
   isOpen,
   onClose,
   task,
+  initialDate,
+  initialTime,
   onSave,
   availableGoals = [],
 }: TaskEditSheetProps) => {
@@ -192,20 +196,20 @@ export const TaskEditSheet = ({
       // Reset for create mode
       resetForm();
     }
-  }, [task]);
+  }, [task, initialDate, initialTime]);
 
   const resetForm = () => {
     setTitle('');
     setDescription('');
     setPriority('');
     setCategory('');
-    setScheduledDate('');
-    setScheduledTime('');
+    setScheduledDate(initialDate ?? '');
+    setScheduledTime(initialTime ?? '');
     setDurationValue('');
     setDurationUnit('minutes');
     setEstimatedCompletionDate('');
     setSelectedGoalIds([]);
-    setShowMoreOptions(false);
+    setShowMoreOptions(!!initialTime);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -237,11 +241,11 @@ export const TaskEditSheet = ({
         description: description.trim() || undefined,
         priority: priority || undefined,
         category: category || undefined,
-        scheduledDate: scheduledDate || undefined,
-        scheduledTime: scheduledTime || undefined,
+        scheduledDate: scheduledDate || (task?.scheduledDate ? null : undefined),
+        scheduledTime: scheduledTime || (task?.scheduledTime ? null : undefined),
         estimatedDurationMinutes: durationInMinutes,
         estimatedCompletionDate: estimatedCompletionDate || undefined,
-        size: 1, // Default size
+        size: task?.size ?? 1,
       };
 
       if (isEditMode && task) {
@@ -292,11 +296,11 @@ export const TaskEditSheet = ({
       }}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 bg-black/60" style={{ zIndex: 1300 }} />
+        <Drawer.Overlay className="fixed inset-0 bg-overlay/60" style={{ zIndex: 1300 }} />
         <Drawer.Content
           className="fixed bottom-0 left-0 right-0 flex flex-col rounded-t-[24px] overflow-hidden"
           style={{
-            background: 'var(--peach-cream)',
+            background: 'var(--bg-color)',
             zIndex: 1400,
             ...drawerStyle(isEditMode || showMoreOptions ? '90dvh' : 'auto'),
           }}
@@ -305,7 +309,7 @@ export const TaskEditSheet = ({
         >
           {/* Drag Handle */}
           {!isKeyboardOpen && (
-            <div className="mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-gray-300 mt-4 mb-2" />
+            <div className="mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-handle mt-4 mb-2" />
           )}
 
           {/* Header */}
@@ -372,7 +376,7 @@ export const TaskEditSheet = ({
                   style={{
                     borderColor: 'var(--card-border)',
                     color: 'var(--deep-charcoal)',
-                    background: 'white',
+                    background: 'var(--card-bg)',
                   }}
                   autoComplete="off"
                   required
@@ -381,16 +385,25 @@ export const TaskEditSheet = ({
 
               {/* ═══ ESSENTIAL: Scheduled Date ═══ */}
               <div>
-                <label
-                  className="block text-sm font-semibold mb-1.5"
-                  style={{ color: 'var(--deep-charcoal)' }}
-                >
-                  When?
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-sm font-semibold">When?</span>
+                  {scheduledDate && (
+                    <button
+                      type="button"
+                      className="min-h-9 text-sm font-medium text-primary"
+                      onClick={() => {
+                        setScheduledDate('');
+                        setScheduledTime('');
+                      }}
+                    >
+                      Clear date
+                    </button>
+                  )}
+                </div>
                 <CalendarDialog
                   value={scheduledDate}
                   onChange={setScheduledDate}
-                  placeholder="Today"
+                  placeholder="Unscheduled"
                   fromYear={2020}
                   toYear={2030}
                 />
@@ -402,7 +415,7 @@ export const TaskEditSheet = ({
                   type="button"
                   onClick={() => setShowMoreOptions(true)}
                   className="flex items-center gap-1.5 text-sm font-medium py-2"
-                  style={{ color: 'var(--energizing-orange)' }}
+                  style={{ color: 'var(--primary)' }}
                 >
                   <ChevronDown size={16} />
                   More options
@@ -475,7 +488,7 @@ export const TaskEditSheet = ({
                         style={{
                           borderColor: 'var(--card-border)',
                           color: 'var(--deep-charcoal)',
-                          background: 'white',
+                          background: 'var(--card-bg)',
                         }}
                       />
                       <div className="w-[140px]">
@@ -527,7 +540,7 @@ export const TaskEditSheet = ({
                       style={{
                         borderColor: 'var(--card-border)',
                         color: 'var(--deep-charcoal)',
-                        background: 'white',
+                        background: 'var(--card-bg)',
                       }}
                     />
                   </div>
@@ -596,7 +609,7 @@ export const TaskEditSheet = ({
               type="button"
               variant="outline"
               onClick={handleClose}
-              className={`flex-1 rounded-xl ${isKeyboardOpen ? 'h-9 text-sm' : ''}`}
+              className={`flex-1 rounded-xl min-h-11 ${isKeyboardOpen ? 'h-9 text-sm' : ''}`}
               disabled={isSubmitting}
             >
               Cancel
@@ -604,18 +617,14 @@ export const TaskEditSheet = ({
             <Button
               type="button"
               onClick={handleSubmit}
-              className={`flex-1 rounded-xl ${isKeyboardOpen ? 'h-9 text-sm' : ''}`}
+              className={`flex-1 rounded-xl min-h-11 ${isKeyboardOpen ? 'h-9 text-sm' : ''}`}
               disabled={isSubmitting || !title.trim()}
               style={{
-                background: title.trim() ? 'var(--energizing-orange)' : undefined,
-                color: title.trim() ? 'white' : undefined,
+                background: title.trim() ? 'var(--primary)' : undefined,
+                color: title.trim() ? 'var(--primary-foreground)' : undefined,
               }}
             >
-              {isSubmitting
-                ? 'Saving...'
-                : isEditMode
-                  ? 'Save Changes'
-                  : 'Create Task'}
+              {isSubmitting ? 'Saving...' : isEditMode ? 'Save Changes' : 'Create Task'}
             </Button>
           </div>
         </Drawer.Content>

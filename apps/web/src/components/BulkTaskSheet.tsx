@@ -70,16 +70,16 @@ export const BulkTaskSheet = ({ isOpen, onClose, parentGoal, onCreated }: BulkTa
       }}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 bg-black/60" style={{ zIndex: 1300 }} />
+        <Drawer.Overlay className="fixed inset-0 bg-overlay/60" style={{ zIndex: 1300 }} />
         <Drawer.Content
           className="fixed bottom-0 left-0 right-0 flex flex-col rounded-t-[24px] overflow-hidden"
-          style={{ background: 'var(--peach-cream)', zIndex: 1400, ...drawerStyle('85dvh') }}
+          style={{ background: 'var(--bg-color)', zIndex: 1400, ...drawerStyle('85dvh') }}
           aria-describedby="bulk-task-description"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           {/* Handle */}
           <div
-            className={`mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-gray-300 ${isKeyboardOpen ? 'mt-2 mb-1' : 'mt-4 mb-4'}`}
+            className={`mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-handle ${isKeyboardOpen ? 'mt-2 mb-1' : 'mt-4 mb-4'}`}
           />
 
           {/* Header */}
@@ -121,8 +121,8 @@ export const BulkTaskSheet = ({ isOpen, onClose, parentGoal, onCreated }: BulkTa
               <div
                 className="p-4 rounded-2xl"
                 style={{
-                  background: 'rgba(255, 140, 66, 0.08)',
-                  border: '1px solid rgba(255, 140, 66, 0.15)',
+                  background: 'var(--primary-subtle)',
+                  border: '1px solid var(--primary-highlight)',
                 }}
               >
                 <p
@@ -133,7 +133,7 @@ export const BulkTaskSheet = ({ isOpen, onClose, parentGoal, onCreated }: BulkTa
                 </p>
                 <p className="text-xs mt-1" style={{ color: 'var(--warm-gray)' }}>
                   Use{' '}
-                  <code className="px-1.5 py-0.5 rounded bg-white/60 text-xs font-mono">
+                  <code className="px-1.5 py-0.5 rounded bg-card/60 text-xs font-mono">
                     {'{n}'}
                   </code>{' '}
                   as a placeholder for numbers
@@ -146,7 +146,7 @@ export const BulkTaskSheet = ({ isOpen, onClose, parentGoal, onCreated }: BulkTa
                   className="block text-sm font-semibold mb-2"
                   style={{ color: 'var(--deep-charcoal)' }}
                 >
-                  Task Name Pattern <span style={{ color: 'var(--energizing-orange)' }}>*</span>
+                  Task Name Pattern <span style={{ color: 'var(--primary)' }}>*</span>
                 </label>
                 <input
                   value={pattern}
@@ -160,7 +160,7 @@ export const BulkTaskSheet = ({ isOpen, onClose, parentGoal, onCreated }: BulkTa
                   style={{
                     borderColor: 'var(--card-border)',
                     color: 'var(--deep-charcoal)',
-                    background: 'white',
+                    background: 'var(--card-bg)',
                   }}
                 />
                 {pattern && (
@@ -192,7 +192,7 @@ export const BulkTaskSheet = ({ isOpen, onClose, parentGoal, onCreated }: BulkTa
                   style={{
                     borderColor: 'var(--card-border)',
                     color: 'var(--deep-charcoal)',
-                    background: 'white',
+                    background: 'var(--card-bg)',
                   }}
                 />
               </div>
@@ -204,9 +204,9 @@ export const BulkTaskSheet = ({ isOpen, onClose, parentGoal, onCreated }: BulkTa
                 disabled={!pattern}
                 className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold transition-all active:scale-95 disabled:opacity-40"
                 style={{
-                  background: 'rgba(255, 140, 66, 0.1)',
-                  color: 'var(--energizing-orange)',
-                  border: '1px solid rgba(255, 140, 66, 0.2)',
+                  background: 'var(--primary-subtle)',
+                  color: 'var(--primary)',
+                  border: '1px solid var(--primary-highlight)',
                 }}
               >
                 <Eye size={16} />
@@ -224,7 +224,7 @@ export const BulkTaskSheet = ({ isOpen, onClose, parentGoal, onCreated }: BulkTa
                   </label>
                   <div
                     className="max-h-48 overflow-y-auto rounded-xl border"
-                    style={{ borderColor: 'var(--card-border)', background: 'white' }}
+                    style={{ borderColor: 'var(--card-border)', background: 'var(--card-bg)' }}
                   >
                     {preview.map((task, idx) => (
                       <div
@@ -239,8 +239,8 @@ export const BulkTaskSheet = ({ isOpen, onClose, parentGoal, onCreated }: BulkTa
                         <span
                           className="text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0"
                           style={{
-                            background: 'rgba(255, 140, 66, 0.1)',
-                            color: 'var(--energizing-orange)',
+                            background: 'var(--primary-subtle)',
+                            color: 'var(--primary)',
                           }}
                         >
                           {idx + 1}

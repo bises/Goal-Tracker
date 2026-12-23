@@ -142,9 +142,9 @@ const DraggablePill = React.forwardRef<HTMLDivElement, DraggablePillProps>(
         style={{
           background: isDragActive ? 'var(--gradient-primary)' : 'var(--gradient-subtle)',
           border: isDragActive
-            ? '1px solid var(--energizing-orange)'
+            ? '1px solid var(--primary)'
             : '1px solid var(--card-border)',
-          color: isDragActive ? 'white' : 'var(--energizing-orange)',
+          color: isDragActive ? 'var(--primary-foreground)' : 'var(--primary)',
           cursor: isDragActive ? 'grabbing' : 'grab',
         }}
         drag
@@ -187,12 +187,12 @@ const DraggablePill = React.forwardRef<HTMLDivElement, DraggablePillProps>(
         }}
         whileHover={{
           scale: 1.05,
-          boxShadow: '0 2px 8px rgba(255, 140, 66, 0.2)',
+          boxShadow: 'var(--shadow-selected)',
         }}
         whileDrag={{
           scale: 1.1,
           zIndex: 9999,
-          boxShadow: '0 8px 24px rgba(255, 140, 66, 0.5)',
+          boxShadow: 'var(--shadow-floating)',
           rotate: 5,
         }}
         transition={{ type: 'spring', stiffness: 500, damping: 30 }}
